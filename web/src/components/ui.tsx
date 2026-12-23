@@ -18,6 +18,7 @@ const paths = {
   delete: 'M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5',
   pause: 'M8 5v14M16 5v14',
   play: 'M7 4.5l12 7.5-12 7.5z',
+  home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
   help: 'M9 9a3 3 0 1 1 4.5 2.600c-1 .6-1.5 1.2-1.5 2.400M12 17.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
 } as const;
 export type IconName = keyof typeof paths;

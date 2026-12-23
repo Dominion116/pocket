@@ -186,13 +186,17 @@ function Closing() {
   return (
     <section className="closing" ref={scene}><div className="container split">
       <Garden />
-      <div className="split__copy" style={{ order: -1 }}><h2 className="display-md">Start with a little pocket money.</h2><p className="lede">Send a payment as Amara, and then answer it as the parent. It takes about a minute.</p><ArrowLink href="#demo">Try the demo</ArrowLink></div>
+      <div className="split__copy" style={{ order: -1 }}><h2 className="display-md">Start with a little pocket money.</h2><p className="lede">The full app opens in your browser with a sample family and test money. You do not need an account.</p><ArrowLink href="/app/">Open the full app</ArrowLink></div>
     </div></section>
   );
 }
 
 export function Landing() {
-  useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }, []);
+  useEffect(() => {
+    const jump = () => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); };
+    jump();
+    document.fonts.ready.then(jump); // The page grows a little when the fonts arrive.
+  }, []);
   return (
     <>
       <Header />

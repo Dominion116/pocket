@@ -119,6 +119,7 @@
 .phone__status { flex: none; display: flex; justify-content: space-between; align-items: center; height: 48px; padding-inline: 14px 10px; font-size: 13px; font-weight: 600; color: var(--color-ink-strong); }
 .phone__status::before { content: ""; order: 1; width: 76px; height: 22px; border-radius: 11px; background: #000; }
 .phone__status span:last-child { order: 2; }
+@media (min-width: 390px) { .phone:not(.phone--dark) .phone__screen { height: 470px; } }
 .phone__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--color-ink-strong); }
 .phone--dark .phone__screen { background: #000; color: #e8e8e8; }
 .phone--dark .phone__status, .phone--dark .phone__title, .phone--dark .row b { color: #fff; }

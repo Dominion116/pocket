@@ -3,13 +3,13 @@ import { Footer, Header } from '../components/chrome';
 import { Coin, Fern, hop, calm, Penny, Pip, Ruby, useScene } from '../components/art';
 import { ArrowLink, Badge, Button, Faq, Glyph, Icon, iconNames, Phone, Range, Switch } from '../components/ui';
 
-const sections = [['colour', 'Colour'], ['type', 'Typography'], ['space', 'Spacing'], ['shape', 'Shape and depth'], ['icons', 'Icons'], ['buttons', 'Buttons'], ['forms', 'Form controls'], ['content', 'Badges and rows'], ['phone', 'Phone frame'], ['cast', 'Illustrations'], ['motion', 'Motion'], ['writing', 'Writing'], ['access', 'Accessibility']] as const;
+const sections = [['colour', 'Colour'], ['type', 'Typography'], ['space', 'Spacing'], ['shape', 'Shape and depth'], ['icons', 'Icons'], ['buttons', 'Buttons'], ['forms', 'Form controls'], ['content', 'Badges and rows'], ['loading', 'Loading'], ['phone', 'Phone frame'], ['cast', 'Illustrations'], ['motion', 'Motion'], ['writing', 'Writing'], ['access', 'Accessibility']] as const;
 
 const textColours = [['ink-strong', 'Headings use this colour.'], ['ink', 'Body text uses this colour.'], ['ink-subtle', 'Notes and labels use it.'], ['primary', 'Links and focus rings use it.'], ['leaf-text', 'It marks earning and success.'], ['sun-text', 'It marks lessons.'], ['ember-text', 'It marks activity and errors.']];
 const surfaces = [['canvas', 'The page sits on this.'], ['surface', 'Tiles use this fill.'], ['surface-2', 'Quiet buttons use this fill.'], ['hairline', 'It divides rows and sections.'], ['control-border', 'It outlines form fields.'], ['inverse', 'The main button uses it.']];
 const art = ['sky', 'blue', 'leaf', 'leaf-deep', 'sun', 'amber', 'ember', 'sand', 'clay', 'ink'];
 
-const read = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const read = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
 function contrast(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   return (1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)).toFixed(2);
@@ -133,6 +133,10 @@ export function DesignSystem() {
                 <div className="row"><Glyph icon="calendar" /><div><b>Weekly allowance</b><small>It arrived on Friday.</small></div><span className="amount">+$10.00</span></div>
                 <div className="row"><Glyph icon="send" tone="ember" /><div><b>Corner shop</b><small>Amara paid today.</small></div><span className="amount">−$3.00</span></div>
               </div>
+            </section>
+            <section className="ds__sec" id="loading">
+              <Head title="Loading looks like what comes next.">Pip appears while a page starts. Grey shapes then hold the place of the content, and a short message tells screen readers what is happening.</Head>
+              <div className="panel ds__group" aria-hidden="true"><div className="bone" style={{ width: '50%', height: 28 }} /><div className="bone" style={{ height: 120 }} /><div className="bone" style={{ width: '80%', height: 18 }} /></div>
             </section>
             <section className="ds__sec" id="phone">
               <Head title="The phone frame holds real controls.">The product is shown as working interface, so visitors can press the buttons inside it.</Head>

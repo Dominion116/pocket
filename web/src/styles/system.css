@@ -44,3 +44,6 @@
   .ds__nav li a { min-height: 36px; }
   .ds__sec { scroll-margin-top: 0; padding-block: 80px; } .ds__sec:first-child { border: 0; padding-block-start: 56px; }
 }
+.bone { border-radius: 12px; background: var(--color-hairline); }
+@media (prefers-reduced-motion: no-preference) { .bone { animation: bone 1.5s linear infinite alternate; } }
+@keyframes bone { from { opacity: 1; } to { opacity: .55; } }
