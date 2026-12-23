@@ -1,0 +1,26 @@
+.scene { overflow: visible; user-select: none; -webkit-user-select: none; }
+.scene * { transform-box: fill-box; }
+.drift { translate: calc(var(--mx, 0) * var(--d, 0) * 1px) calc(var(--my, 0) * var(--d, 0) * 1px); transition: translate 500ms var(--ease-out); }
+.poke { cursor: pointer; transform-origin: 50% 60%; }
+.gaze { translate: calc(var(--gx, 0) * 1px) calc(var(--gy, 0) * 1px); transition: translate 180ms var(--ease-out); }
+.lids { transform-origin: 50% 50%; }
+.float, .limb-a, .limb-b { transform-origin: 50% 50%; }
+.limb-a, .limb-b { transform-origin: 50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .float { animation: float 5s ease-in-out infinite alternate; animation-delay: var(--delay, 0s); }
+  .lids { animation: blink 5.2s infinite; animation-delay: var(--delay, 0s); }
+  .limb-a { animation: swing 1.6s ease-in-out infinite alternate; }
+  .limb-b { animation: swing 1.6s ease-in-out infinite alternate-reverse; }
+}
+.scene[data-paused="true"] *, .is-offscreen .scene * { animation-play-state: paused; }
+@keyframes float { from { transform: translateY(-5px) rotate(-2deg); } to { transform: translateY(6px) rotate(3deg); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.ice { opacity: 0; transition: opacity 300ms; }
+.shackle { transition: translate 300ms var(--ease-spring); translate: 0 -10px; }
+[data-frozen="true"] .ice { opacity: 1; }
+[data-frozen="true"] .shackle { translate: 0 0; }
+.bodyfill { transition: fill 300ms; }
+[data-frozen="true"] .bodyfill { fill: #b9e6ff; }
+[data-frozen="true"] .panelfill { fill: #82cff7; }
+.panelfill { transition: fill 300ms; }

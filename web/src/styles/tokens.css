@@ -1,0 +1,66 @@
+/* Tokens follow design.md (71UI). The neutrals are warmed to match the UI sample,
+   and the bright palette is reserved for illustration and never carries text. */
+:root {
+  color-scheme: light;
+  --color-canvas: #ffffff;
+  --color-surface: #fbfaf8;
+  --color-surface-2: #f5f3ee;
+  --color-hairline: #ebe9e4;
+  --color-hairline-strong: #d6d3cc;
+  --color-control-border: #8a8a8a;
+  --color-ink-strong: #111111;
+  --color-ink: #333333;
+  --color-ink-subtle: #6b6b6b;
+  --color-primary: #0070e0;
+  --color-primary-hover: #005fc2;
+  --color-inverse: #161616;
+  --color-inverse-hover: #2b2b2b;
+  --color-on-inverse: #ffffff;
+  --color-on-inverse-subtle: #a6a6a6;
+  --color-inverse-2: #242424;
+
+  --color-leaf-text: #0b7a43;
+  --color-sun-text: #8a5a00;
+  --color-ember-text: #c92a00;
+  --color-success-fill: #cffadf;
+  --color-warning-fill: #fff1d6;
+  --color-danger-fill: #ffe8e2;
+  --color-info-fill: #e6f0ff;
+  --color-on-info: #0058b0;
+
+  --art-sky: #6ccbff;
+  --art-blue: #0fb5ff;
+  --art-leaf: #10e078;
+  --art-leaf-deep: #3cc46e;
+  --art-sun: #f9cc6c;
+  --art-amber: #f5b014;
+  --art-ember: #f03000;
+  --art-sand: #f3f1ec;
+  --art-clay: #e4d8ca;
+  --art-ink: #333333;
+
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 2px 3px -1px rgb(0 0 0 / .1), 0 0 0 1px rgb(25 28 33 / .08);
+  --shadow-md: 0 0 0 1px rgb(0 0 0 / .06), 0 3px 3px -1.5px rgb(0 0 0 / .06), 0 12px 12px -6px rgb(0 0 0 / .06), 0 24px 24px -12px rgb(0 0 0 / .06);
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
+
+  --gutter: 16px;
+  --section: 72px;
+  --header-h: 72px;
+}
+@media (min-width: 640px) { :root { --gutter: 24px; } }
+@media (min-width: 1024px) { :root { --gutter: 32px; --section: 128px; --header-h: 80px; } }
