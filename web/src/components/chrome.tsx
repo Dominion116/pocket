@@ -22,6 +22,7 @@ const groups: { name: string; items: Item[] }[] = [
 ];
 const singles: Item[] = [
   { href: '/#questions', name: 'Questions', note: 'We answer what parents ask first.', icon: 'help', tone: 'ink' },
+  { href: '/docs/', name: 'Docs', note: 'Read how each part works.', icon: 'book', tone: 'blue' },
   { href: '/design-system/', name: 'Design system', note: 'See how Pocket is designed.', icon: 'star', tone: 'sun' },
 ];
 
@@ -90,7 +91,7 @@ export function Header() {
             {singles.map((i) => <li key={i.name}><a className="header__link" href={i.href}>{i.name}</a></li>)}
           </ul>
           <div className="header__actions">
-            <ButtonLink small href="/#demo" onClick={close}>Try the demo</ButtonLink>
+            <ButtonLink small href="/app/" onClick={close}>Open the app</ButtonLink>
             <button type="button" className="burger" data-menu="all" aria-expanded={open === 'all'} aria-controls="mobile-menu" aria-label={open === 'all' ? 'Close the menu' : 'Open the menu'} onClick={() => toggle('all')}><i /><i /></button>
           </div>
           <div className="sheet" id="mobile-menu" hidden={open !== 'all'}>
@@ -118,7 +119,7 @@ export function Footer() {
         </div>
         {[...groups, { name: 'About Pocket', items: singles }].map((g) => (
           <div key={g.name}><h2>{g.name}</h2><ul>{g.items.map((i) => <li key={i.name}><a href={i.href}>{i.name}</a></li>)}
-            {g.name === 'About Pocket' && <li><a href="https://stellar.org" rel="noreferrer">Stellar</a></li>}</ul></div>
+            {g.name === 'About Pocket' && <li><a href="https://stellar.org" rel="noreferrer">Stellar</a></li>}{g.name === 'About Pocket' && <><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of service</a></li></>}</ul></div>
         ))}
       </div>
     </footer>

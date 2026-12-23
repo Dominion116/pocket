@@ -19,8 +19,8 @@ main:focus { outline: none; }
 
 .container { width: 100%; max-width: 1184px; margin-inline: auto; padding-inline: var(--gutter); }
 .section { padding-block: var(--section); }
-.display-xl { font: 500 clamp(2.5rem, 1.5rem + 3.9vw, 4.5rem)/1.04 var(--font-display); letter-spacing: -.045em; }
-.display-md { font: 500 clamp(2rem, 1.55rem + 1.7vw, 2.75rem)/1.1 var(--font-display); letter-spacing: -.04em; }
+.display-xl { font: 500 clamp(2.5rem, 1.5rem + 3.9vw, 4.5rem)/1.04 var(--font-display); letter-spacing: -.04em; word-spacing: .05em; }
+.display-md { font: 500 clamp(2rem, 1.55rem + 1.7vw, 2.75rem)/1.1 var(--font-display); letter-spacing: -.035em; word-spacing: .05em; }
 .title-lg { font: 500 24px/30px var(--font-sans); letter-spacing: -.02em; }
 .title-sm { font: 500 16px/22px var(--font-sans); letter-spacing: -.01em; }
 .lede { font-size: 18px; line-height: 28px; letter-spacing: -.01em; }

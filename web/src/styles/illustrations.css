@@ -1,5 +1,5 @@
 .scene { overflow: visible; user-select: none; -webkit-user-select: none; }
-.scene * { transform-box: fill-box; }
+.poke, .float, .lids, .gaze, .limb-a, .limb-b, .shackle { transform-box: fill-box; }
 .drift { translate: calc(var(--mx, 0) * var(--d, 0) * 1px) calc(var(--my, 0) * var(--d, 0) * 1px); transition: translate 500ms var(--ease-out); }
 .poke { cursor: pointer; transform-origin: 50% 60%; }
 .gaze { translate: calc(var(--gx, 0) * 1px) calc(var(--gy, 0) * 1px); transition: translate 180ms var(--ease-out); }
