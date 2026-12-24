@@ -290,10 +290,12 @@ export default function Live({ session, fallback, broken, children }: { session:
     setToast(null);
     setBusy(quiet(a) ? 'Saving this for your family.' : session.demo ? 'Sending this to Stellar.' : 'Confirm with your passkey if your device asks. Then this goes to Stellar.');
     let good = true;
-    try { say(await perform(a)); } catch (e) { good = false; say(explain(e), true); }
+    let message: string;
+    try { message = await perform(a); } catch (e) { good = false; message = explain(e); }
     await refresh().catch(() => { /* The next look will bring the changes. */ });
     working.current = false;
     setBusy('');
+    say(message, !good); // A message hides itself after a while, so it waits until the screen is up to date.
     return good;
   }
   return <FamilyContext value={[family, send]}>{children}</FamilyContext>;
