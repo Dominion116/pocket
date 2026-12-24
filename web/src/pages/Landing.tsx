@@ -100,7 +100,13 @@ function Activity() {
   );
 }
 
-const Checks = ({ tone, items }: { tone: string; items: string[] }) => <ul className={`checks ${tone}`}>{items.map((t) => <li key={t}><Icon name="check" />{t}</li>)}</ul>;
+/** A heading whose words brighten one after another while it scrolls into view. */
+function Words({ children }: { children: string }) {
+  const words = children.split(' ');
+  return <h2 className="display-md words">{words.map((w, i) => <Fragment key={i}><span style={{ '--w': i / words.length } as CSSProperties}>{w}</span> </Fragment>)}</h2>;
+}
+
+const Checks = ({ tone, items }: { tone: string; items: string[] }) => <ul className={`checks ${tone}`}>{items.map((t, i) => <li key={t} style={{ '--n': i } as CSSProperties}><Icon name="check" />{t}</li>)}</ul>;
 
 function Safety() {
   const scene = useScene<HTMLElement>();
@@ -110,7 +116,7 @@ function Safety() {
       <div className="rest"><RestScene frozen={frozen} /></div>
       <div className="split__copy">
         <p className="split__who blue">This part is for parents.</p>
-        <h2 className="display-md">You can freeze the wallet in one tap.</h2>
+        <Words>You can freeze the wallet in one tap.</Words>
         <p className="lede">A frozen wallet cannot send money until you unfreeze it. Nothing is lost while you decide what to do.</p>
         <Switch checked={frozen} onChange={setFrozen}>Freeze Pip’s wallet</Switch>
         <p className="small subtle" role="status">{frozen ? 'The wallet is frozen, and Pip is keeping still.' : 'The wallet is working as usual.'}</p>
@@ -129,21 +135,31 @@ function Details() {
   );
 }
 
-const facts = [
-  ['The rules live in the wallet.', 'Your limits are written into the wallet itself. A payment that breaks them is refused, even if somebody changes the app.'],
-  ['Children never pay a fee.', 'Pocket covers the small network fee on every payment. Fifty cents stays fifty cents.'],
-  ['The money is digital dollars.', 'Balances are held in USDC, a digital currency designed to stay worth one US dollar. Your child sees an ordinary dollar amount.'],
-  ['There is no card to order.', 'Pocket works in a browser, so a family can start without a bank card or a delivery address.'],
-  ['Savings need a reason to be opened.', 'Money in a goal stays there until the target is reached. You can approve an early release if plans change.'],
-  ['Every change leaves a record.', 'Payments, chores and approvals all appear in the activity list. You and your child see the same history.'],
+const facts: [IconName, string, string][] = [
+  ['lock', 'The rules live in the wallet.', 'Your limits are written into the wallet itself. A payment that breaks them is refused, even if somebody changes the app.'],
+  ['send', 'Children never pay a fee.', 'Pocket covers the small network fee on every payment. Fifty cents stays fifty cents.'],
+  ['star', 'The money is digital dollars.', 'Balances are held in USDC, a digital currency designed to stay worth one US dollar. Your child sees an ordinary dollar amount.'],
+  ['home', 'There is no card to order.', 'Pocket works in a browser, so a family can start without a bank card or a delivery address.'],
+  ['flag', 'Savings need a reason to be opened.', 'Money in a goal stays there until the target is reached. You can approve an early release if plans change.'],
+  ['list', 'Every change leaves a record.', 'Payments, chores and approvals all appear in the activity list. You and your child see the same history.'],
 ];
+
+/** The cards stack on top of each other as the page scrolls. */
+function Facts() {
+  return (
+    <section className="section facts"><div className="container facts__grid">
+      <div className="facts__head"><h2 className="display-md">These are the facts behind Pocket.</h2><p className="lede">Six things stay true for every family.</p><div className="facts__bar" aria-hidden="true"><i /></div></div>
+      <dl>{facts.map(([icon, title, text], i) => <div key={title} style={{ '--n': i } as CSSProperties}><dt><span className="facts__icon"><Icon name={icon} size={24} /></span>{title}</dt><dd>{text}</dd></div>)}</dl>
+    </div></section>
+  );
+}
 
 function Closing() {
   const scene = useScene<HTMLElement>();
   return (
     <section className="closing" ref={scene}><div className="container split">
       <Garden />
-      <div className="split__copy" style={{ order: -1 }}><h2 className="display-md">Start with a little pocket money.</h2><p className="lede">The full app opens in your browser with a sample family and test money. You do not need an account.</p><ArrowLink href="/app/">Open the full app</ArrowLink></div>
+      <div className="split__copy" style={{ order: -1 }}><Words>Start with a little pocket money.</Words><p className="lede">The full app opens in your browser with a sample family and test money. You do not need an account.</p><ArrowLink href="/app/">Open the full app</ArrowLink></div>
     </div></section>
   );
 }
@@ -179,18 +195,18 @@ export function Landing() {
           <div className="demo__head"><h2 className="display-md">Try it from both sides.</h2><p className="lede">These three phones share one family. Ask to pay Kofi on the first phone, and then approve it on the last one.</p></div>
           <FamilyDemo />
         </div></section>
-        <section className="section facts"><div className="container"><h2 className="sr-only">These are the facts behind Pocket.</h2><dl>{facts.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></div></section>
+        <Facts />
         <section className="section" id="chores"><div className="container split">
           <Chores />
-          <div className="split__copy"><p className="split__who leaf">This part is for children.</p><h2 className="display-md">Chores turn into real money.</h2><p className="lede">You post a job and its reward. Your child marks it as done, and the money moves once you agree.</p><Checks tone="leaf" items={['You set the reward for each job.', 'You can send a job back if it is not finished.', 'The reward arrives as soon as you approve it.']} /></div>
+          <div className="split__copy"><p className="split__who leaf">This part is for children.</p><Words>Chores turn into real money.</Words><p className="lede">You post a job and its reward. Your child marks it as done, and the money moves once you agree.</p><Checks tone="leaf" items={['You set the reward for each job.', 'You can send a job back if it is not finished.', 'The reward arrives as soon as you approve it.']} /></div>
         </div></section>
         <section className="section" id="lessons" style={{ paddingBlockStart: 0 }}><div className="container split split--flip">
           <Lesson />
-          <div className="split__copy"><p className="split__who sun">This part is for children.</p><h2 className="display-md">Five short lessons explain money.</h2><p className="lede">Each lesson ends with three questions. A child who passes earns a badge, and you can add a small bonus.</p><Checks tone="sun" items={['One lesson compares needs with wants.', 'One lesson shows how a scam works.', 'The others cover saving, interest and budgets.']} /></div>
+          <div className="split__copy"><p className="split__who sun">This part is for children.</p><Words>Five short lessons explain money.</Words><p className="lede">Each lesson ends with three questions. A child who passes earns a badge, and you can add a small bonus.</p><Checks tone="sun" items={['One lesson compares needs with wants.', 'One lesson shows how a scam works.', 'The others cover saving, interest and budgets.']} /></div>
         </div></section>
         <section className="section" id="activity" style={{ paddingBlockStart: 0 }}><div className="container split">
           <Activity />
-          <div className="split__copy"><p className="split__who ember">This part is for parents.</p><h2 className="display-md">You can see where the money went.</h2><p className="lede">Every payment is listed with a name, a reason and an amount. You do not need to know anything about crypto to read it.</p><Checks tone="ember" items={['Each entry is written in plain words.', 'You can view money in and money out separately.', 'Your child sees the same list.']} /></div>
+          <div className="split__copy"><p className="split__who ember">This part is for parents.</p><Words>You can see where the money went.</Words><p className="lede">Every payment is listed with a name, a reason and an amount. You do not need to know anything about crypto to read it.</p><Checks tone="ember" items={['Each entry is written in plain words.', 'You can view money in and money out separately.', 'Your child sees the same list.']} /></div>
         </div></section>
         <Safety />
         <Details />
