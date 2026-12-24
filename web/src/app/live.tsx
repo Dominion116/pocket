@@ -67,7 +67,7 @@ function shape(session: Session, note: Note, chain: Chain, log: Log, busy: strin
     if (!c) return [];
     const paid = list.some((e) => e.childId === n.address && e.kind === 'allowance' && weekOf(Date.parse(e.at) / 1000) === weekOf(now()));
     return [{
-      id: n.address, name: n.name, age: n.age, balance: c.balance, limit: c.limit, spent: c.spent, spentDay: dayKey(), frozen: c.frozen,
+      id: n.address, name: n.name, age: n.age, face: n.face, balance: c.balance, limit: c.limit, spent: c.spent, spentDay: dayKey(), frozen: c.frozen,
       allowance: c.allowance, day: c.allowance ? weekday(c.nextPay) : 4, paidWeek: paid ? thisWeek() : 0, nextPay: c.nextPay,
       payees: c.payees.map((id, i) => ({ id: i, name: note.names[id] ?? short(id), ok: true, address: id })),
       goals: c.goals, badges: c.badges.flatMap((b) => lessons[b]?.id ?? []), streak: c.streak, savedWeek: c.streak ? thisWeek() : 0,
@@ -77,7 +77,7 @@ function shape(session: Session, note: Note, chain: Chain, log: Log, busy: strin
   const paidJobs = log.events.filter((e) => e.name === 'chore_approved' && known(e.child)).reverse().slice(0, 10)
     .map((e): Chore => ({ id: e.data.id!, childId: e.child, name: e.data.name ?? '', reward: e.data.reward ?? 0, status: 'paid' }));
   return {
-    parent: note.parent, vault: chain.pot, bonus: chain.bonus, children, nextId: 0, toast, log: list,
+    parent: note.parent, parentFace: note.parentFace, vault: chain.pot, bonus: chain.bonus, children, nextId: 0, toast, log: list,
     chores: [...chain.chores.filter((c) => known(c.child)).map((c): Chore => ({ id: c.id, childId: c.child, name: c.name, reward: c.reward, status: c.submitted ? 'waiting' : 'open' })).reverse(), ...paidJobs],
     requests: note.requests.flatMap((r): Family['requests'] => {
       const c = children.find((x) => x.id === r.child);
@@ -168,6 +168,9 @@ export default function Live({ session, fallback, broken, children }: { session:
       case 'fund':
         await call(FAUCET, 'give', [address(session.family), cents(a.amount)]);
         return `${money(a.amount)} of demo money was added.`;
+      case 'face':
+        await write((n) => ({ ...n, children: n.children.map((c) => (c.address === a.childId ? { ...c, face: a.face } : c)) }));
+        return `${kid(a.childId).name} has a new character.`;
       case 'edit': {
         const c = kid(a.childId);
         if (a.patch.limit !== undefined) await onWallet(c.id, 'set_limit', [cents(a.patch.limit)]);
@@ -276,6 +279,8 @@ export default function Live({ session, fallback, broken, children }: { session:
     }
   }
 
+  /** Some actions only change the notebook, so they do not need a passkey or the network. */
+  const quiet = (a: Action) => a.type === 'face' || a.type === 'askRelease';
   async function send(a: Action): Promise<boolean> {
     if (a.type === 'hush') { setToast(null); return true; }
     if (a.type === 'look') return refresh().then(() => true, () => false);
@@ -283,12 +288,14 @@ export default function Live({ session, fallback, broken, children }: { session:
     working.current = true;
     turn.current += 1; // An answer that is already on its way would be out of date.
     setToast(null);
-    setBusy(session.demo ? 'Sending this to Stellar.' : 'Confirm with your passkey if your device asks. Then this goes to Stellar.');
+    setBusy(quiet(a) ? 'Saving this for your family.' : session.demo ? 'Sending this to Stellar.' : 'Confirm with your passkey if your device asks. Then this goes to Stellar.');
     let good = true;
-    try { say(await perform(a)); } catch (e) { good = false; say(explain(e), true); }
+    let message: string;
+    try { message = await perform(a); } catch (e) { good = false; message = explain(e); }
     await refresh().catch(() => { /* The next look will bring the changes. */ });
     working.current = false;
     setBusy('');
+    say(message, !good); // A message hides itself after a while, so it waits until the screen is up to date.
     return good;
   }
   return <FamilyContext value={[family, send]}>{children}</FamilyContext>;
@@ -333,14 +340,14 @@ export function newFamily(d: Draft) {
     { title: 'Approve the allowance', text: `${money(d.allowance)} will arrive every ${days[d.day]}. We also put $50 of demo money in the family pot.`, run: async () => {
       if (!made.added) { await call(made.family!, 'set_allowance', [address(made.wallet!), cents(d.allowance), seconds(WEEK), seconds(firstPayment(d.day, false))], parentBy()); made.added = true; }
       await call(FAUCET, 'give', [address(made.family!), cents(5_000)]);
-      await changeNote(key, (n) => ({ ...n, children: [{ address: made.wallet!, name: d.name, age: d.age }] }), empty(d.parent));
+      await changeNote(key, (n) => ({ ...n, children: [{ address: made.wallet!, name: d.name, age: d.age, face: d.face }] }), { ...empty(d.parent), parentFace: d.parentFace });
       keepSession({ demo: false, family: made.family!, parent: made.parent!, key, from: made.from!, signers: { parent: { kind: 'passkey', id: made.parentId! }, [made.wallet!]: { kind: 'passkey', id: made.childId!, publicKey: made.childKey } } });
     } },
   ];
 }
 
 /** The steps that add another child to a family. A demo family makes an open key instead of a passkey. */
-export function newChild(session: Session, d: Omit<Draft, 'parent'>) {
+export function newChild(session: Session, d: Omit<Draft, 'parent' | 'parentFace'>) {
   const made: { signer?: Signer; key?: string; wallet?: string } = {};
   const parent: By = { signer: session.signers.parent, as: 'account' };
   return [
@@ -354,7 +361,7 @@ export function newChild(session: Session, d: Omit<Draft, 'parent'>) {
     { title: `Add ${d.name} to the family`, text: session.demo ? 'The parent’s key approves this.' : 'Your passkey approves this.', run: async () => {
       const wallet = made.wallet!;
       if (!(await readFamily(session.family, [])).members.includes(wallet)) await call(session.family, 'add_child', [address(wallet)], parent);
-      await changeNote(session.key, (n) => (n.children.some((c) => c.address === wallet) ? n : { ...n, children: [...n.children, { address: wallet, name: d.name, age: d.age }] }));
+      await changeNote(session.key, (n) => (n.children.some((c) => c.address === wallet) ? n : { ...n, children: [...n.children, { address: wallet, name: d.name, age: d.age, face: d.face }] }));
       addSigner(session.family, wallet, made.signer!);
     } },
     { title: 'Approve the allowance', text: `${money(d.allowance)} will arrive every ${days[d.day]}.`, run: async () => {

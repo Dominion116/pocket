@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Brand } from '../components/brands';
+import { FacePicker, freeFace } from '../components/faces';
 import { Logo } from '../components/chrome';
 import { Pip, useScene } from '../components/art';
 import { Button, ButtonLink, Icon, Range, type IconName } from '../components/ui';
@@ -28,8 +29,8 @@ function SignIn() {
       <h1 className="display-md">Who is using Pocket?</h1>
       <p className="subtle">{!live ? 'This preview runs in your browser with pretend money.' : live.demo ? 'This demo family is on the Stellar test network. Every action is a real transaction with demo money.' : 'Your family is on the Stellar test network. Each action asks for a passkey.'}</p>
       <div className="gate__list">
-        {can('parent') && <a href="#/parent"><Avatar name={s.parent} /><span><b>{s.parent}</b><small>Open the parent’s app.</small></span><Icon name="arrow" /></a>}
-        {s.children.filter((c) => can(c.id)).map((c) => <a key={c.id} href={`#/kid/${c.id}`}><Avatar name={c.name} /><span><b>{c.name}</b><small>Open the child’s app.</small></span><Icon name="arrow" /></a>)}
+        {can('parent') && <a href="#/parent"><Avatar name={s.parent} face={s.parentFace} size={48} /><span><b>{s.parent}</b><small>Open the parent’s app.</small></span><Icon name="arrow" /></a>}
+        {s.children.filter((c) => can(c.id)).map((c) => <a key={c.id} href={`#/kid/${c.id}`}><Avatar name={c.name} face={c.face} size={48} /><span><b>{c.name}</b><small>Open the child’s app.</small></span><Icon name="arrow" /></a>)}
       </div>
       {live ? <Button tone="quiet" onClick={() => openMode('preview')}>Go to the browser preview</Button> : (
         <section className="gate__stellar"><h2 className="title-sm named"><Brand name="stellar" size={22} />Use Pocket on Stellar</h2><p className="small subtle">These families use real contracts on the test network. The money is free and has no value.</p>
@@ -44,7 +45,7 @@ function SignIn() {
 function Start() {
   const [, send] = useFamily();
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ parent: '', name: '', age: 10, allowance: '10', day: 4, limit: 5 });
+  const [f, setF] = useState({ parent: '', parentFace: 'ruby', face: 'pip', name: '', age: 10, allowance: '10', day: 4, limit: 5 });
   const [bad, setBad] = useState('');
   useEffect(() => { document.title = 'Create a family | Pocket'; }, []);
   const put = (patch: Partial<typeof f>) => { setF({ ...f, ...patch }); setBad(''); };
@@ -57,7 +58,7 @@ function Start() {
     draft.now = details();
     go('/passkeys');
   };
-  const details = () => ({ parent: f.parent.trim(), name: f.name.trim(), age: f.age, allowance: parseMoney(f.allowance), day: f.day, limit: f.limit * 100 });
+  const details = () => ({ parent: f.parent.trim(), parentFace: f.parentFace, face: f.face, name: f.name.trim(), age: f.age, allowance: parseMoney(f.allowance), day: f.day, limit: f.limit * 100 });
   const preview = () => { openMode('preview'); send({ type: 'create', ...details() }); go('/parent'); };
   const titles = ['What should we call you?', 'Who is the wallet for?', 'What are the first rules?', 'Check the details.'];
   return (
@@ -65,9 +66,10 @@ function Start() {
       <form className="form gate__form" onSubmit={next} noValidate>
         <p className="small subtle">Step {step + 1} of 4</p><h1 className="display-md">{titles[step]}</h1>
         {step === 0 && <Text key="p" autoFocus label="Your name" note="A nickname is fine. Only your family can read it." value={f.parent} error={bad} maxLength={24} onChange={(e) => put({ parent: e.target.value })} />}
-        {step === 1 && <><Text key="c" autoFocus label="Your child’s name" note="A nickname is fine. It is never written on Stellar." value={f.name} error={bad} maxLength={24} onChange={(e) => put({ name: e.target.value })} /><div className="field"><label>Age</label><p className="title-lg">{f.age} years old</p><Range label="Age" min={8} max={16} value={f.age} onChange={(age) => put({ age })} text={`${f.age} years old`} /></div></>}
+        {step === 0 && <FacePicker label="Choose your character" value={f.parentFace} onChange={(parentFace) => put({ parentFace, face: f.face === parentFace ? freeFace([parentFace]) : f.face })} />}
+        {step === 1 && <><Text key="c" autoFocus label="Your child’s name" note="A nickname is fine. It is never written on Stellar." value={f.name} error={bad} maxLength={24} onChange={(e) => put({ name: e.target.value })} /><FacePicker label="Choose a character for your child" value={f.face} onChange={(face) => put({ face })} /><div className="field"><label>Age</label><p className="title-lg">{f.age} years old</p><Range label="Age" min={8} max={16} value={f.age} onChange={(age) => put({ age })} text={`${f.age} years old`} /></div></>}
         {step === 2 && <><Text key="a" autoFocus label="Weekly allowance in dollars" inputMode="decimal" value={f.allowance} error={bad} onChange={(e) => put({ allowance: e.target.value })} /><fieldset><legend>It arrives on</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === f.day} onClick={() => put({ day: i })}>{d}</button>)}</div></fieldset><div className="field"><label>Daily limit</label><p className="title-lg tnum">${f.limit}</p><Range label="Daily limit" min={1} max={50} value={f.limit} onChange={(limit) => put({ limit })} text={`${f.limit} dollars`} /></div></>}
-        {step === 3 && <><dl className="facts-list"><div><dt>Parent</dt><dd>{f.parent}</dd></div><div><dt>Child</dt><dd>{f.name}, {f.age}</dd></div><div><dt>Allowance</dt><dd>{money(parseMoney(f.allowance))} every {days[f.day]}</dd></div><div><dt>Daily limit</dt><dd>${f.limit}</dd></div></dl><p className="small subtle">{saved.family ? 'This replaces your own family that is saved in this browser. ' : ''}You will make one passkey for yourself and one for {f.name}. The money is free demo money on the Stellar test network.</p></>}
+        {step === 3 && <><dl className="facts-list"><div><dt>Parent</dt><dd className="named">{f.parent}<Avatar name={f.parent} face={f.parentFace} size={32} /></dd></div><div><dt>Child</dt><dd className="named">{f.name}, {f.age}<Avatar name={f.name} face={f.face} size={32} /></dd></div><div><dt>Allowance</dt><dd>{money(parseMoney(f.allowance))} every {days[f.day]}</dd></div><div><dt>Daily limit</dt><dd>${f.limit}</dd></div></dl><p className="small subtle">{saved.family ? 'This replaces your own family that is saved in this browser. ' : ''}You will make one passkey for yourself and one for {f.name}. The money is free demo money on the Stellar test network.</p></>}
         <Button type="submit">{step === 3 ? 'Continue with passkeys' : 'Continue'}</Button>
         {step === 3 && <Button tone="quiet" onClick={preview}>Try it in this browser without passkeys</Button>}
         {step ? <Button tone="quiet" onClick={() => { setBad(''); setStep(step - 1); }}>Go back</Button> : <ButtonLink tone="quiet" href="#/">Go back</ButtonLink>}
@@ -102,7 +104,7 @@ function Shell({ route }: { route: string }) {
     <div className="app">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to the main content</a>
       <aside className="app__side">
-        <div className="app__top"><Logo /><a className="who" href="#/"><Avatar name={who} /><span>{who}<span className="sr-only"> is using Pocket. Change person.</span></span></a></div>
+        <div className="app__top"><Logo /><a className="who" href="#/"><Avatar name={who} face={isParent ? s.parentFace : kid!.face} /><span>{who}<span className="sr-only"> is using Pocket. Change person.</span></span></a></div>
         <nav className="tabs" aria-label="App"><ul>{nav.map(([to, label, icon]) => <li key={label}><a href={to ? `${base}/${to}` : base} aria-current={here === to ? 'page' : undefined}><Icon name={icon} />{label}{to === 'requests' && waiting > 0 && <span className="count">{waiting}<span className="sr-only"> waiting</span></span>}</a></li>)}</ul></nav>
         <div className="app__foot">{live ? <><p className="small subtle">This family is on the Stellar test network. The money has no value.</p><a className="textlink small" href={`https://stellar.expert/explorer/testnet/contract/${live.family}`} target="_blank" rel="noreferrer"><span className="named"><Brand name="stellar" size={16} />See the family contract</span></a></> : <><p className="small subtle">This is a preview with pretend money. It is saved only in this browser.</p><Button small tone="quiet" onClick={() => { send({ type: 'reset' }); go(isParent ? '/parent' : '/kid/amara'); }}>Reset the preview</Button></>}<a className="textlink small" href="/docs/">Read the docs</a></div>
       </aside>

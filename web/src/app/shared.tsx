@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Fern, Penny, Pip } from '../components/art';
+import { Avatar, Payee } from '../components/faces';
 import { Button, Glyph, type Accent, type IconName } from '../components/ui';
 import { practiceAddress } from '../stellar/address';
 import { money, type Entry } from './state';
@@ -54,13 +55,13 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   const part = max ? Math.min(1, value / max) : 0;
   return <div className="meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ transform: `scaleX(${part})` }} /></div>;
 }
-export const Avatar = ({ name }: { name: string }) => <span className="avatar" data-hue={name.charCodeAt(0) % 4} aria-hidden="true">{name[0]}</span>;
+export { Avatar };
 
 const looks: Record<Entry['kind'], [IconName, Accent]> = { allowance: ['calendar', 'blue'], chore: ['list', 'leaf'], pay: ['send', 'ember'], save: ['flag', 'sun'], bonus: ['star', 'sun'], note: ['close', 'ink'] };
 export function EntryRow({ e }: { e: Entry }) {
   const when = new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return (
-    <li className="row"><Glyph icon={looks[e.kind][0]} tone={looks[e.kind][1]} /><div><b>{e.title}</b><small>{e.note}</small></div>
+    <li className="row">{e.kind === 'pay' ? <Payee name={e.title} size={36} /> : <Glyph icon={looks[e.kind][0]} tone={looks[e.kind][1]} />}<div><b>{e.title}</b><small>{e.note}</small></div>
       <span className="amount row__end" data-in={e.amount > 0}>{e.amount === 0 ? (e.kind === 'bonus' ? 'Badge' : 'Not paid') : `${e.amount > 0 ? '+' : '−'}${money(e.amount)}`}<small>{e.tx ? <a className="textlink" href={`https://stellar.expert/explorer/testnet/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`${when}. See this transaction on Stellar.`}>{when}</a> : when}</small></span></li>
   );
 }

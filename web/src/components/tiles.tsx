@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { lessons } from '../app/lessons';
 import { calm } from './art';
+import { Payee } from './faces';
 import { Morph, Stage, useAuto, type Hand } from './motion';
 import { Button, Glyph, Icon, Range, Switch, type Accent, type IconName } from './ui';
 
@@ -95,7 +96,7 @@ function Deck() {
   const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   useAuto(ref, async (h) => { await h.wait(1900); setTop((t) => (t + 1) % news.length); });
-  return <div className="tile" ref={ref}><ul className="deck">{news.map((e, i) => <li className="row" key={e.name} data-at={(i - top + news.length) % news.length}><Glyph icon={e.icon} tone={e.tone} /><div><b>{e.name}</b><small>{e.text}</small></div><span className="amount">{e.amount}</span></li>)}</ul></div>;
+  return <div className="tile" ref={ref}><ul className="deck">{news.map((e, i) => <li className="row" key={e.name} data-at={(i - top + news.length) % news.length}>{e.icon === 'send' ? <Payee name={e.name} /> : <Glyph icon={e.icon} tone={e.tone} />}<div><b>{e.name}</b><small>{e.text}</small></div><span className="amount">{e.amount}</span></li>)}</ul></div>;
 }
 const verdicts = [['Checking payment', 'blue'], ['Payment allowed', 'leaf'], ['Checking payment', 'blue'], ['Payment needs a parent', 'sun']];
 function Verdict() {
@@ -119,7 +120,7 @@ function Streak() {
 function Payees() {
   const [shops, setShops] = useState([true, true, false]);
   const run = async (h: Hand) => { await h.wait(1500); await h.tap('Let Amara pay Kofi'); await h.wait(1900); await h.tap('Let Amara pay Kofi'); };
-  return <Stage run={run} className="tile"><div className="week">{['the corner shop', 'the school canteen', 'Kofi'].map((n, i) => <Switch key={n} checked={shops[i]} onChange={(v) => setShops((s) => s.map((x, k) => (k === i ? v : x)))}>Let Amara pay {n}</Switch>)}</div></Stage>;
+  return <Stage run={run} className="tile"><div className="week">{['the corner shop', 'the school canteen', 'Kofi'].map((n, i) => <Switch key={n} checked={shops[i]} onChange={(v) => setShops((s) => s.map((x, k) => (k === i ? v : x)))}><Payee name={n} size={32} />Let Amara pay {n}</Switch>)}</div></Stage>;
 }
 export function DetailTiles() {
   return (

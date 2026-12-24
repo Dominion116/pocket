@@ -141,3 +141,8 @@
 /* Logos of real products */
 .brand { flex: none; }
 .named { display: inline-flex; align-items: center; gap: 7px; margin-inline-end: 10px; white-space: nowrap; }
+
+/* Pictures of people, places and money */
+.avatar { flex: none; display: grid; place-items: center; width: var(--size, 40px); height: var(--size, 40px); border-radius: 50%; overflow: hidden; }
+.avatar svg { width: 88%; height: 88%; }
+.coin { flex: none; }

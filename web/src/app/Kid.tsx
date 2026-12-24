@@ -2,8 +2,9 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon } from '../components/ui';
 import { days, goalOpen, judge, leftToday, levelOf, money, nextLevel, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
 import { lessons } from './lessons';
+import { Payee, PocketCoin, SavingsJar } from '../components/faces';
 import { isAddress } from '../stellar/address';
-import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
+import { AddressField, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
 
 type P = { c: Child; base: string };
 function Home({ c, base }: P) {
@@ -13,7 +14,7 @@ function Home({ c, base }: P) {
   const log = s.log.filter((e) => e.childId === c.id).slice(0, 4);
   return (
     <Screen title={`Hello, ${c.name}.`} lede={c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'You do not have an allowance yet.'}>
-      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum">{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
+      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum with-coin"><PocketCoin />{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
       <div className="stats"><Card><Glyph icon="star" tone="sun" /><p className="title-lg">{weeks} {weeks === 1 ? 'week' : 'weeks'}</p><p className="small subtle">{!weeks ? 'Save this week to plant your first seed.' : next ? `Your streak is a ${levelOf(weeks)!.toLowerCase()}. Reach ${next[0]} weeks to grow a ${next[1].toLowerCase()}.` : 'Your streak has grown into a tree.'}</p></Card><Card><Glyph icon="book" tone="blue" /><p className="title-lg">{c.badges.length} of {lessons.length}</p><p className="small subtle">These are the badges you have earned.</p></Card></div>
       <Card title="Your goals" action={<a className="textlink" href={`${base}/goals`}>See your goals</a>}>{c.goals.length ? c.goals.slice(0, 2).map((g) => <div className="mini" key={g.id}><p><b>{g.name}</b><span className="tnum">{money(g.saved)} of {money(g.target)}</span></p><Meter value={g.saved} max={g.target} label={g.name} /></div>) : <p className="subtle">You have not made a goal yet.</p>}</Card>
       <Card title="What happened lately">{log.length ? <ul className="list">{log.map((e) => <EntryRow e={e} key={e.id} />)}</ul> : <p className="subtle">Your payments and rewards will appear here.</p>}</Card>
@@ -44,14 +45,14 @@ function Pay({ c }: P) {
   return (
     <Screen title="Pay someone" lede={`You can spend ${money(leftToday(c))} more today without asking.`}>
       <Card><form className="form" onSubmit={submit} noValidate>
-        {c.payees.length > 0 && <fieldset><legend>People and shops you can pay</legend><div className="chips">{c.payees.map((p) => <button type="button" className="chip" key={p.id} aria-pressed={to === p.name} onClick={() => { setTo(p.name); setBad({ ...bad, to: undefined }); }}>{p.name}</button>)}</div></fieldset>}
+        {c.payees.length > 0 && <fieldset><legend>People and shops you can pay</legend><div className="chips">{c.payees.map((p) => <button type="button" className="chip" key={p.id} aria-pressed={to === p.name} onClick={() => { setTo(p.name); setBad({ ...bad, to: undefined }); }}><Payee name={p.name} size={26} />{p.name}</button>)}</div></fieldset>}
         <Text label="Who do you want to pay?" value={to} error={bad.to} maxLength={30} onChange={(e) => { setTo(e.target.value); setBad({ ...bad, to: undefined }); }} />
         {isNew && <AddressField value={address} error={bad.address} onChange={(v) => { setAddress(v); setBad({ ...bad, address: undefined }); }} />}
         <Text label="Amount in dollars" inputMode="decimal" value={amount} error={bad.amount} onChange={(e) => { setAmount(e.target.value); setBad({ ...bad, amount: undefined }); }} />
         <p className="small subtle" role="status">{verdict?.text ?? 'We will tell you whether the payment needs a parent.'}</p>
         <Button type="submit">{cents ? `Pay ${money(cents)}` : 'Pay'}</Button></form></Card>
-      {mine.length > 0 && <Card title="Waiting for your parent"><ul className="list">{mine.map((r) => <li className="row" key={r.id}><Avatar name={r.to} /><div><b>{r.to}</b><small>{r.reason}</small></div><Badge tone="sun">Waiting</Badge><span className="amount">{money(r.amount)}</span></li>)}</ul></Card>}
-      <Sheet open={ask} title="Ask your parent?" onClose={() => setAsk(false)}><p>{verdict?.text}</p><div className="row"><Avatar name={to || '?'} /><div><b>{to}</b><small>The money stays in your wallet until they answer.</small></div><span className="amount">{money(cents)}</span></div><div className="two"><Button small tone="quiet" onClick={() => setAsk(false)}>Go back</Button><Button small onClick={pay}>Send the request</Button></div></Sheet>
+      {mine.length > 0 && <Card title="Waiting for your parent"><ul className="list">{mine.map((r) => <li className="row" key={r.id}><Payee name={r.to} /><div><b>{r.to}</b><small>{r.reason}</small></div><Badge tone="sun">Waiting</Badge><span className="amount">{money(r.amount)}</span></li>)}</ul></Card>}
+      <Sheet open={ask} title="Ask your parent?" onClose={() => setAsk(false)}><p>{verdict?.text}</p><div className="row"><Payee name={to || 'Shop'} /><div><b>{to}</b><small>The money stays in your wallet until they answer.</small></div><span className="amount">{money(cents)}</span></div><div className="two"><Button small tone="quiet" onClick={() => setAsk(false)}>Go back</Button><Button small onClick={pay}>Send the request</Button></div></Sheet>
     </Screen>
   );
 }
@@ -63,7 +64,7 @@ function GoalCard({ c, g }: { c: Child; g: Goal }) {
   const left = g.target - g.saved;
   return (
     <Card title={g.name} action={<Badge tone={open ? 'leaf' : 'sun'}>{open ? 'Unlocked' : 'Locked'}</Badge>}>
-      <p className="big tnum">{money(g.saved)}</p><Meter value={g.saved} max={g.target} label={g.name} /><p className="small subtle tnum">{left > 0 ? `You need ${money(left)} more to reach ${money(g.target)}.` : 'You reached this goal.'}</p>
+      <p className="big tnum with-coin"><SavingsJar part={g.target ? g.saved / g.target : 0} />{money(g.saved)}</p><Meter value={g.saved} max={g.target} label={g.name} /><p className="small subtle tnum">{left > 0 ? `You need ${money(left)} more to reach ${money(g.target)}.` : 'You reached this goal.'}</p>
       <div className="acts acts--fill">{left > 0 && [100, 500].map((n) => <Button small tone="quiet" key={n} onClick={() => send({ type: 'save', childId: c.id, id: g.id, amount: n })}>Save ${n / 100}</Button>)}
         {open && g.saved > 0 && <Button small tone="leaf" onClick={() => send({ type: 'take', childId: c.id, id: g.id })}>Use this money</Button>}
         {!open && g.saved > 0 && <Button small tone="quiet" disabled={asked} onClick={() => send({ type: 'askRelease', childId: c.id, id: g.id })}>{asked ? 'Your parent has been asked' : 'Ask to open it early'}</Button>}</div>

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
+import { Avatar, Payee } from './faces';
 import { Stage, type Hand } from './motion';
-import { Badge, Button, Glyph, Icon, Phone } from './ui';
+import { Badge, Button, Icon, Phone } from './ui';
 
 type Payee = 'the corner shop' | 'Kofi';
 type State = {
@@ -113,7 +114,7 @@ export function FamilyDemo() {
         <li>
           <Stage run={pay} {...held} className="tile"><Phone dark label="Amara’s phone, showing the pay screen" title="Pay" action={<span className="small subtle tnum">${s.balance} in the wallet</span>}>
             <div className="stack">
-              <div className="payees">{(['the corner shop', 'Kofi'] as const).map((p) => <button type="button" key={p} aria-pressed={s.payee === p} onClick={() => send({ type: 'payee', payee: p })}>{p === 'Kofi' ? 'Kofi' : 'Corner shop'}<small>{p === 'Kofi' ? 'New payee' : 'Approved'}</small></button>)}</div>
+              <div className="payees">{(['the corner shop', 'Kofi'] as const).map((p) => <button type="button" key={p} aria-pressed={s.payee === p} onClick={() => send({ type: 'payee', payee: p })}><Payee name={p} size={30} /><span>{p === 'Kofi' ? 'Kofi' : 'Corner shop'}<small>{p === 'Kofi' ? 'New payee' : 'Approved'}</small></span></button>)}</div>
               <p className="amount-lg push" aria-live="polite"><span className="sr-only">The amount is </span><span className="bump" key={s.typed}>${s.typed || '0'}</span></p>
               <p className="note" role="status">{s.note}</p>
               <div className="keys">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back'].map((k, i) => k ? <button type="button" key={k} aria-label={k === 'back' ? 'Delete the last digit' : k} onClick={() => send({ type: 'key', key: k })}>{k === 'back' ? <Icon name="delete" /> : k}</button> : <span key={i} />)}</div>
@@ -138,7 +139,7 @@ export function FamilyDemo() {
           <Stage run={decide} {...held} className="tile"><Phone dark label="The parent’s phone, showing requests" title="Requests">
             <div className="stack">
               <div className="card-d" aria-live="polite">
-                {s.request ? (<div className="arrive"><div className="row"><Glyph icon="send" /><div><b>Amara wants to pay {s.request.to}.</b><small>{s.request.to === 'Kofi' ? 'This payee is new.' : 'This is over the daily limit.'}</small></div><span className="amount">${s.request.amount}</span></div>
+                {s.request ? (<div className="arrive"><div className="row"><Avatar name="Amara" /><div><b>Amara wants to pay {s.request.to}.</b><small>{s.request.to === 'Kofi' ? 'This payee is new.' : 'This is over the daily limit.'}</small></div><span className="amount">${s.request.amount}</span></div>
                   <div className="two"><Button small tone="quiet" onClick={() => send({ type: 'answer', ok: false })}>Decline</Button><Button small tone="leaf" onClick={() => send({ type: 'answer', ok: true })}>Approve</Button></div></div>)
                   : <p className="small subtle">{s.parentNote}</p>}
               </div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon, Range, Switch } from '../components/ui';
 import { days, leftToday, money, parseMoney, spentToday, thisWeek, useFamily, type Child } from './state';
+import { FacePicker, faceFor, freeFace, Payee, PocketCoin } from '../components/faces';
 import { isAddress } from '../stellar/address';
 import { useSaved } from './session';
 import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, go, Screen, Sheet, Text } from './shared';
@@ -10,11 +11,11 @@ const ChildSteps = lazy(() => import('./begin').then((m) => ({ default: m.ChildS
 
 function AddChild() {
   const [s, send] = useFamily();
-  const [f, setF] = useState({ name: '', age: 10, allowance: '5', day: 4, limit: 5 });
+  const [f, setF] = useState({ face: freeFace([s.parentFace ?? faceFor(s.parent), ...s.children.map((c) => c.face ?? faceFor(c.name))]) as string, name: '', age: 10, allowance: '5', day: 4, limit: 5 });
   const [bad, setBad] = useState<{ name?: string; allowance?: string }>({});
   const [ready, setReady] = useState(false);
   const put = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
-  const details = { name: f.name.trim(), age: f.age, allowance: parseMoney(f.allowance), day: f.day, limit: f.limit * 100 };
+  const details = { face: f.face, name: f.name.trim(), age: f.age, allowance: parseMoney(f.allowance), day: f.day, limit: f.limit * 100 };
   const taken = s.children.some((c) => c.name.toLowerCase() === details.name.toLowerCase());
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -29,6 +30,7 @@ function AddChild() {
       <Card>{ready ? <div className="form"><Suspense fallback={<p className="subtle">This is loading.</p>}><ChildSteps details={details} onDone={() => { void send({ type: 'look' }).then(() => go('/parent')); }} /></Suspense></div> : (
         <form className="form" onSubmit={submit} noValidate>
           <Text label="Your child’s name" note={s.live ? 'A nickname is fine. It is never written on Stellar.' : undefined} value={f.name} error={bad.name} maxLength={24} onChange={(e) => { put({ name: e.target.value }); setBad({ ...bad, name: undefined }); }} />
+          <FacePicker label="Choose a character" value={f.face} onChange={(face) => put({ face })} />
           <div className="field"><label>Age</label><p className="title-lg">{f.age} years old</p><Range label="Age" min={8} max={16} value={f.age} onChange={(age) => put({ age })} text={`${f.age} years old`} /></div>
           <Text label="Weekly allowance in dollars" inputMode="decimal" value={f.allowance} error={bad.allowance} onChange={(e) => { put({ allowance: e.target.value }); setBad({ ...bad, allowance: undefined }); }} />
           <fieldset><legend>It arrives on</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === f.day} onClick={() => put({ day: i })}>{d}</button>)}</div></fieldset>
@@ -43,10 +45,10 @@ function Home() {
   const waiting = s.requests.length + s.chores.filter((c) => c.status === 'waiting').length;
   return (
     <Screen title={`Hello, ${s.parent}.`} lede={waiting ? `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your answer.` : 'Nothing needs your answer right now.'}>
-      <div className="hero-card"><div><p>The family pot holds</p><p className="big tnum">{money(s.vault)}</p><p>Allowances and rewards are paid from this money.</p></div><Button small tone="quiet" onClick={() => send({ type: 'fund', amount: 2000 })}>Add $20 of test money</Button></div>
+      <div className="hero-card"><div><p>The family pot holds</p><p className="big tnum with-coin"><PocketCoin />{money(s.vault)}</p><p>Allowances and rewards are paid from this money.</p></div><Button small tone="quiet" onClick={() => send({ type: 'fund', amount: 2000 })}>Add $20 of test money</Button></div>
       {waiting > 0 && <ButtonLink href="#/parent/requests" className="wide">See what needs an answer</ButtonLink>}
       <Card title="Your children" action={s.children.length < MOST_CHILDREN && <a className="textlink" href="#/parent/add">Add a child</a>}><ul className="list">{s.children.map((c) => (
-        <li key={c.id}><a className="row row--link" href={`#/parent/child/${c.id}`}><Avatar name={c.name} /><div><b>{c.name}</b><small>{money(leftToday(c))} is left to spend today.</small></div>{c.frozen && <Badge tone="blue">Frozen</Badge>}<span className="amount">{money(c.balance)}</span><Icon name="arrow" size={16} /></a></li>))}</ul></Card>
+        <li key={c.id}><a className="row row--link" href={`#/parent/child/${c.id}`}><Avatar name={c.name} face={c.face} /><div><b>{c.name}</b><small>{money(leftToday(c))} is left to spend today.</small></div>{c.frozen && <Badge tone="blue">Frozen</Badge>}<span className="amount">{money(c.balance)}</span><Icon name="arrow" size={16} /></a></li>))}</ul></Card>
       <Card title="Recent activity" action={<a className="textlink" href="#/parent/activity">See all activity</a>}>
         {s.log.length ? <ul className="list">{s.log.slice(0, 4).map((e) => <EntryRow e={e} key={e.id} />)}</ul> : <Empty title="Nothing has happened yet.">Payments and rewards will appear here.</Empty>}</Card>
     </Screen>
@@ -84,13 +86,14 @@ function ChildDetail({ c }: { c: Child }) {
   };
   return (
     <Screen title={c.name} lede={`${c.name} is ${c.age} years old.`} back={['#/parent', 'Back to your family']}>
-      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'This wallet is frozen at' : 'The wallet holds'}</p><p className="big tnum">{money(c.balance)}</p><p>{money(spentToday(c))} was spent today.</p></div></div>
+      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'This wallet is frozen at' : 'The wallet holds'}</p><p className="big tnum with-coin"><PocketCoin />{money(c.balance)}</p><p>{money(spentToday(c))} was spent today.</p></div></div>
+      <Card title={`${c.name}’s character`}><FacePicker label="It appears wherever this child does." value={c.face ?? faceFor(c.name)} onChange={(face) => send({ type: 'face', childId: c.id, face })} /></Card>
       <Card title="Freeze the wallet"><Switch checked={c.frozen} onChange={(v) => send({ type: 'edit', childId: c.id, patch: { frozen: v }, text: v ? `${c.name}’s wallet is frozen.` : `${c.name}’s wallet is working again.` })}>Stop all payments</Switch><p className="small subtle">Nothing can leave a frozen wallet. You can unfreeze it whenever you like.</p></Card>
       <Card title="Daily limit"><p className="big tnum">${limit}</p><Range label="Daily limit" min={1} max={50} value={limit} onChange={setLimit} text={`${limit} dollars a day`} /><p className="small subtle">{c.name} has to ask you before spending more than this in a day.</p>
         <Button small disabled={limit * 100 === c.limit} onClick={() => send({ type: 'edit', childId: c.id, patch: { limit: limit * 100 }, text: `The daily limit is now $${limit}.` })}>Save the limit</Button>{limit * 100 === c.limit && <p className="small subtle">Move the slider to change the limit.</p>}</Card>
       <Card title="Allowance" action={<a className="textlink" href={`#/parent/allowance/${c.id}`}>Change the allowance</a>}><p>{c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'There is no allowance yet.'}</p></Card>
       <Card title="Approved payees">
-        {c.payees.length ? <ul className="list">{c.payees.map((p) => <li className="row" key={p.id}><Avatar name={p.name} /><div><b>{p.name}</b><small>{c.name} can pay without asking.</small></div><Button small tone="quiet" onClick={() => setDrop(p.id)} aria-label={`Remove ${p.name}`}>Remove</Button></li>)}</ul> : <p className="subtle">The list is empty, so {c.name} has to ask before every payment.</p>}
+        {c.payees.length ? <ul className="list">{c.payees.map((p) => <li className="row" key={p.id}><Payee name={p.name} /><div><b>{p.name}</b><small>{c.name} can pay without asking.</small></div><Button small tone="quiet" onClick={() => setDrop(p.id)} aria-label={`Remove ${p.name}`}>Remove</Button></li>)}</ul> : <p className="subtle">The list is empty, so {c.name} has to ask before every payment.</p>}
         <form className={s.live ? 'form' : 'inline'} onSubmit={add} noValidate><Text label="Add a person or a shop" value={name} error={bad} maxLength={30} onChange={(e) => { setName(e.target.value); setBad(''); }} />{s.live && <AddressField value={address} error={badAddress} onChange={(v) => { setAddress(v); setBadAddress(''); }} />}<Button small type="submit">Add payee</Button></form></Card>
       {s.live && !s.live.demo && <PhoneCard c={c} />}
       <Sheet open={!!gone} title={`Remove ${gone?.name ?? 'this payee'}?`} onClose={() => setDrop(null)}><p>{c.name} will need your approval to pay them again.</p><div className="two"><Button small tone="quiet" onClick={() => setDrop(null)}>Keep payee</Button><Button small tone="danger" onClick={() => { if (gone) send({ type: 'unpayee', childId: c.id, id: gone.id }); setDrop(null); }}>Remove payee</Button></div></Sheet>
@@ -153,14 +156,15 @@ function Chores() {
 function Requests() {
   const [s, send] = useFamily();
   const jobs = s.chores.filter((c) => c.status === 'waiting');
+  const faceOf = (id: string) => s.children.find((c) => c.id === id)!.face;
   const nameOf = (id: string) => s.children.find((c) => c.id === id)!.name;
   return (
     <Screen title="Requests" lede="These are the things your children cannot do without you.">
       {!s.requests.length && !jobs.length && <Card><Empty title="Nothing needs your answer.">New requests will appear here.</Empty></Card>}
       {s.requests.map((r) => (
-        <Card key={r.id}><div className="row"><Avatar name={nameOf(r.childId)} /><div><b>{r.kind === 'pay' ? `${nameOf(r.childId)} wants to pay ${r.to}.` : r.kind === 'phone' ? `${nameOf(r.childId)} wants to use a new phone.` : `${nameOf(r.childId)} wants to open “${r.to}” early.`}</b><small>{r.reason}{r.kind === 'pay' && r.address && ` The address is ${r.address.slice(0, 4)}…${r.address.slice(-4)}.`}</small></div>{r.kind !== 'phone' && <span className="amount">{money(r.amount)}</span>}</div>
+        <Card key={r.id}><div className="row"><Avatar name={nameOf(r.childId)} face={faceOf(r.childId)} /><div><b>{r.kind === 'pay' ? `${nameOf(r.childId)} wants to pay ${r.to}.` : r.kind === 'phone' ? `${nameOf(r.childId)} wants to use a new phone.` : `${nameOf(r.childId)} wants to open “${r.to}” early.`}</b><small>{r.reason}{r.kind === 'pay' && r.address && ` The address is ${r.address.slice(0, 4)}…${r.address.slice(-4)}.`}</small></div>{r.kind !== 'phone' && <span className="amount">{money(r.amount)}</span>}</div>
           <div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: false })}>Decline</Button><Button small tone="leaf" onClick={() => send({ type: 'answer', id: r.id, ok: true })}>{r.kind === 'pay' ? 'Approve once' : 'Approve'}</Button>{r.reason === 'This payee is new.' && <Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: true, remember: true })}>Approve and remember {r.to}</Button>}</div></Card>))}
-      {jobs.map((j) => <Card key={j.id}><div className="row"><Avatar name={nameOf(j.childId)} /><div><b>{nameOf(j.childId)} finished a job.</b><small>{j.name}</small></div><span className="amount">{money(j.reward)}</span></div><div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'grade', id: j.id, ok: false })}>Send back</Button><Button small tone="leaf" onClick={() => send({ type: 'grade', id: j.id, ok: true })}>Approve and pay</Button></div></Card>)}
+      {jobs.map((j) => <Card key={j.id}><div className="row"><Avatar name={nameOf(j.childId)} face={faceOf(j.childId)} /><div><b>{nameOf(j.childId)} finished a job.</b><small>{j.name}</small></div><span className="amount">{money(j.reward)}</span></div><div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'grade', id: j.id, ok: false })}>Send back</Button><Button small tone="leaf" onClick={() => send({ type: 'grade', id: j.id, ok: true })}>Approve and pay</Button></div></Card>)}
     </Screen>
   );
 }

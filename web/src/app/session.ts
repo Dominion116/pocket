@@ -35,5 +35,5 @@ export const openMode = (mode: Mode) => set({ ...saved, mode });
 export const useSaved = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => saved);
 
 /** What a parent typed before the passkeys are made. */
-export type Draft = { parent: string; name: string; age: number; allowance: number; day: number; limit: number };
+export type Draft = { parent: string; parentFace?: string; face?: string; name: string; age: number; allowance: number; day: number; limit: number };
 export const draft: { now: Draft | null } = { now: null };
