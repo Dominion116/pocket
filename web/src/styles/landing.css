@@ -205,3 +205,9 @@
 .closing .split__copy { justify-items: start; }
 /* Safari needs a width here, because it would otherwise draw the garden at its full size. */
 .closing .scene { width: 100%; min-width: 0; height: auto; }
+
+.facts__icon:has(.brand) { background: none; }
+.built { padding-block: 48px; border-block-start: 1px solid var(--color-hairline); }
+.built h2 { margin-block-end: 24px; text-align: center; font-weight: 500; }
+.built ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 40px; }
+.built li { display: flex; align-items: center; gap: 10px; font-weight: 500; color: var(--color-ink-strong); }

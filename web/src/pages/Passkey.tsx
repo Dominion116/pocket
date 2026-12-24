@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Brand } from '../components/brands';
 import { Footer, Header } from '../components/chrome';
 import { Button, Icon } from '../components/ui';
 import { createAccount, readSigner, sayHello } from '../stellar/account';
@@ -83,6 +84,7 @@ export function Passkey() {
     <>
       <Header />
       <main className="container pk" id="main" tabIndex={-1}>
+        <span className="pk__brand"><Brand name="stellar" size={30} /></span>
         <h1 className="display-md">Try a passkey on Stellar.</h1>
         <p className="lede">This page tests the part of Pocket that replaces passwords. A contract on the Stellar test network checks your fingerprint, face or PIN approval.</p>
         <p className="small subtle">Your fingerprint and face stay on your device. The account address and its public key are recorded on a public test network, and they cannot be removed. The account holds no money.</p>

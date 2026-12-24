@@ -1,6 +1,7 @@
 /** The screens that begin a family on Stellar. They load only when somebody opens one. */
 import { useEffect, useRef, useState } from 'react';
 import { Pip, useScene } from '../components/art';
+import { Brand } from '../components/brands';
 import { Logo } from '../components/chrome';
 import { Button, ButtonLink, Icon } from '../components/ui';
 import { practiceAddress } from '../stellar/address';
@@ -68,7 +69,7 @@ export function PasskeySetup() {
   if (!steps.current.length) return null;
   return (
     <main className="gate" id="main"><Logo />
-      <div className="form gate__form"><p className="small subtle">Your family on the Stellar test network</p><h1 className="display-md">Four approvals set everything up.</h1>
+      <div className="form gate__form"><p className="small subtle named"><Brand name="stellar" size={18} />Your family on the Stellar test network</p><h1 className="display-md">Four approvals set everything up.</h1>
         <Steps steps={steps.current} needsPasskey onDone={() => { draft.now = null; go('/parent'); }} />
         <ButtonLink tone="quiet" href="#/start">Start again</ButtonLink>
       </div></main>

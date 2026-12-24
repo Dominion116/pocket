@@ -133,7 +133,11 @@
 .footer { padding-block: 64px 48px; }
 .footer__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; }
 .footer h2 { font-size: 15px; line-height: 20px; margin-block-end: 8px; }
-.footer li a { display: inline-flex; align-items: center; min-height: 36px; font-size: 15px; color: var(--color-ink-subtle); transition: color 150ms; }
+.footer li a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; color: var(--color-ink-subtle); transition: color 150ms; }
 @media (hover: hover) { .footer li a:hover { color: var(--color-ink-strong); } }
 .footer__brand { grid-column: 1/-1; display: grid; gap: 12px; align-content: start; justify-items: start; max-width: 300px; }
 @media (min-width: 1024px) { .footer__grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .footer__brand { grid-column: auto; } }
+
+/* Logos of real products */
+.brand { flex: none; }
+.named { display: inline-flex; align-items: center; gap: 7px; margin-inline-end: 10px; white-space: nowrap; }

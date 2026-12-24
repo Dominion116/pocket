@@ -6,11 +6,11 @@
 
 A wallet for children that a parent helps to control.
 
-![React](https://img.shields.io/badge/React-19-0070e0?style=flat-square)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-0070e0?style=flat-square)
-![Rust](https://img.shields.io/badge/Soroban_SDK-28-0070e0?style=flat-square)
-![Vite](https://img.shields.io/badge/Vite-8-0070e0?style=flat-square)
-![Network](https://img.shields.io/badge/Stellar-testnet-8a5a00?style=flat-square)
+![React](https://img.shields.io/badge/React-19-0070e0?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-0070e0?style=flat-square&logo=typescript&logoColor=white)
+![Rust](https://img.shields.io/badge/Soroban_SDK-28-0070e0?style=flat-square&logo=rust&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-0070e0?style=flat-square&logo=vite&logoColor=white)
+![Network](https://img.shields.io/badge/Stellar-testnet-8a5a00?style=flat-square&logo=stellar&logoColor=white)
 
 [Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
 
