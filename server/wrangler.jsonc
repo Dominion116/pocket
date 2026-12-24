@@ -4,7 +4,7 @@
   "compatibility_date": "2026-08-04",
   "compatibility_flags": ["nodejs_compat"],
   "vars": { "ORIGINS": "https://pocket-c9a.pages.dev,http://localhost:5173,http://localhost:4173" },
-  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "TELLER", "class_name": "Teller" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk", "Teller"] }],
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "TELLER", "class_name": "Teller" }, { "name": "NOTEBOOK", "class_name": "Notebook" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk", "Teller"] }, { "tag": "v2", "new_sqlite_classes": ["Notebook"] }],
   "observability": { "enabled": true }
 }

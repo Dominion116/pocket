@@ -2,6 +2,7 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import { createDemo } from './demo.ts';
 import { Busy, Refused } from './network.ts';
+import type { Notebooks } from './notebooks.ts';
 import type { Pocket } from './pocket.ts';
 import { check, type Shape } from './validate.ts';
 
@@ -16,13 +17,14 @@ type Route = { body?: Record<string, Shape>; most: number; per: number; run: (bo
 /** A passkey's public key is 65 bytes and starts with the number 4. In base64url, that is 87 characters. */
 const publicKey: Shape = { type: 'string', pattern: /^B[A-P][A-Za-z0-9_-]{85}$/ };
 const base64: Shape = { type: 'string', max: 16_384, pattern: /^[A-Za-z0-9+/]{2,}={0,2}$/ };
+const notebook: Shape = { type: 'string', pattern: /^[0-9a-f]{64}$/ };
 const key = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
 
 const problem = (status: number, error: string, message: string, extra: object = {}) => Response.json({ error, message, ...extra }, { status });
 /** Large numbers do not fit in JSON, so they are sent as text. */
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value ?? null, (_, v) => (typeof v === 'bigint' ? String(v) : v)));
 
-export function buildApp(pocket: Pocket, { origins }: { origins: string[] }) {
+export function buildApp(pocket: Pocket, notebooks: Notebooks, { origins }: { origins: string[] }) {
   const routes: Record<string, Route> = {
     'GET /': { most: 120, per: MINUTE, run: () => ({ name: 'Pocket server', network: 'testnet', docs: 'https://pocket-c9a.pages.dev/docs/server/' }) },
     'GET /health': {
@@ -50,6 +52,12 @@ export function buildApp(pocket: Pocket, { origins }: { origins: string[] }) {
       },
     },
     'POST /demo': { most: 5, per: 10 * MINUTE, run: () => createDemo(pocket) },
+    'POST /notebooks/read': { body: { id: notebook }, most: 120, per: MINUTE, run: async (b) => (await notebooks.read(b.id)) ?? { version: 0, data: '' } },
+    'POST /notebooks/write': {
+      body: { id: notebook, version: { type: 'integer', max: 1_000_000_000 }, data: { type: 'string', max: 48_000, pattern: /^[A-Za-z0-9_-]+$/ } },
+      most: 60, per: MINUTE,
+      run: async (b) => ({ saved: await notebooks.write(b.id, { version: b.version, data: b.data }) }),
+    },
   };
 
   const visits = new Map<string, { count: number; until: number }>();

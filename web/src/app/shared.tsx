@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Fern, Penny, Pip } from '../components/art';
-import { Glyph, type Accent, type IconName } from '../components/ui';
+import { Button, Glyph, type Accent, type IconName } from '../components/ui';
+import { practiceAddress } from '../stellar/address';
 import { money, type Entry } from './state';
 
 export const go = (path: string) => { location.hash = path; };
@@ -42,6 +43,13 @@ export function Empty({ who = 'pip', title, children }: { who?: 'pip' | 'fern' |
       <p className="title-sm">{title}</p><div className="small subtle">{children}</div></div>
   );
 }
+/** Asks for the address of somebody who is not on the list yet. Only a family on Stellar needs one. */
+export function AddressField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
+  return (
+    <div className="address"><Text label="Their Stellar address" note="It starts with the letter C or G." value={value} error={error} spellCheck={false} maxLength={56} onChange={(e) => onChange(e.target.value.trim())} />
+      <Button small tone="quiet" onClick={() => onChange(practiceAddress())}>Use a practice address</Button></div>
+  );
+}
 export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
   const part = max ? Math.min(1, value / max) : 0;
   return <div className="meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ transform: `scaleX(${part})` }} /></div>;
@@ -53,7 +61,7 @@ export function EntryRow({ e }: { e: Entry }) {
   const when = new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return (
     <li className="row"><Glyph icon={looks[e.kind][0]} tone={looks[e.kind][1]} /><div><b>{e.title}</b><small>{e.note}</small></div>
-      <span className="amount row__end" data-in={e.amount > 0}>{e.amount === 0 ? 'Not paid' : `${e.amount > 0 ? '+' : '−'}${money(e.amount)}`}<small>{when}</small></span></li>
+      <span className="amount row__end" data-in={e.amount > 0}>{e.amount === 0 ? (e.kind === 'bonus' ? 'Badge' : 'Not paid') : `${e.amount > 0 ? '+' : '−'}${money(e.amount)}`}<small>{e.tx ? <a className="textlink" href={`https://stellar.expert/explorer/testnet/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`${when}. See this transaction on Stellar.`}>{when}</a> : when}</small></span></li>
   );
 }
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {

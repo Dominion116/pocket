@@ -8,9 +8,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { xdr } from '@stellar/stellar-sdk';
 import { Busy, Network, Refused, type Attempt } from './network.ts';
+import { follows, type Notebooks, type Page } from './notebooks.ts';
 import { start } from './start.ts';
 
-type Env = { SPONSOR_SECRET: string; ORIGINS: string; DESK: Namespace<{ fetch(r: Request): Promise<Response> }>; TELLER: Namespace<Pick<Teller, 'attempt'>> };
+type Env = { SPONSOR_SECRET: string; ORIGINS: string; DESK: Namespace<{ fetch(r: Request): Promise<Response> }>; TELLER: Namespace<Pick<Teller, 'attempt'>>; NOTEBOOK: Namespace<Pick<Notebook, 'read' | 'write'>> };
 type Problem = { kind: 'refused' | 'busy' | 'failed'; message: string; contract?: string; number?: number };
 /** Special kinds of errors do not survive the trip between two objects, so they travel as data. */
 type Answer = { done?: Attempt; problem?: Problem };
@@ -27,6 +28,19 @@ export class Teller extends DurableObject<Env> {
       return { problem: { kind: error instanceof Busy ? 'busy' : 'failed', message: (error as Error).message } };
     }
   }
+}
+
+const KEEP = 90 * 24 * 60 * 60 * 1000;
+/** Holds one family's encrypted notebook. It throws the notebook away after 90 days without a change. */
+export class Notebook extends DurableObject<Env> {
+  read() { return this.ctx.storage.get<Page>('page'); }
+  async write(page: Page): Promise<boolean> {
+    if (!follows(await this.read(), page)) return false;
+    await this.ctx.storage.put('page', page);
+    await this.ctx.storage.setAlarm(Date.now() + KEEP);
+    return true;
+  }
+  async alarm() { await this.ctx.storage.deleteAll(); }
 }
 
 class TellerNetwork extends Network {
@@ -46,9 +60,14 @@ export class Desk extends DurableObject<Env> {
   private app?: ReturnType<typeof start>;
 
   async fetch(request: Request): Promise<Response> {
-    this.app ??= start(this.env, () => new TellerNetwork(this.env));
+    this.app ??= start(this.env, () => new TellerNetwork(this.env), this.notebooks());
     // Cloudflare fills in this header itself, so a visitor cannot pretend to be somebody else.
     return this.app(request, request.headers.get('cf-connecting-ip') ?? '');
+  }
+
+  private notebooks(): Notebooks {
+    const open = (id: string) => this.env.NOTEBOOK.get(this.env.NOTEBOOK.idFromName(id));
+    return { read: (id) => open(id).read(), write: (id, page) => open(id).write(page) };
   }
 }
 

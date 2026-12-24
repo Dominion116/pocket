@@ -4,6 +4,7 @@ import { Address, Keypair, Operation, StrKey, xdr } from '@stellar/stellar-sdk';
 import { pretendPasskey } from '../../web/src/stellar/pretend.ts';
 import { buildApp } from '../src/app.ts';
 import { Busy, Network, Refused } from '../src/network.ts';
+import { MemoryNotebooks } from '../src/notebooks.ts';
 import { Pocket, cents, contracts } from '../src/pocket.ts';
 
 const id = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
@@ -21,7 +22,7 @@ async function make(answer: () => Promise<{ hash: string; value: unknown }> = as
   const pocket = new Pocket(fake);
   const kindOf = pocket.kindOf.bind(pocket);
   pocket.kindOf = async (a) => (a === FAMILY ? 'family' : a === WALLET ? 'wallet' : a === STRANGER ? undefined : kindOf(a));
-  const app = buildApp(pocket, { origins: ['https://pocket.example'] });
+  const app = buildApp(pocket, new MemoryNotebooks(), { origins: ['https://pocket.example'] });
   const ask = (path: string, init?: RequestInit, visitor = '1.1.1.1') => app(new Request(`http://localhost${path}`, init), visitor);
   const post = async (path: string, body: unknown, visitor?: string) => { const r = await ask(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }, visitor); return { status: r.status, body: await r.json() as any }; };
   return { ask, sent, post };
@@ -105,6 +106,18 @@ test('limits each visitor separately', async () => {
   assert.deepEqual([last.status, last.body.error], [429, 'slow_down']);
   assert.equal((await post('/families', {}, '2.2.2.2')).status, 400);
   assert.equal((await post('/wallets', {})).status, 400); // Every address has its own limit.
+});
+
+test('keeps a notebook, and refuses a change that is based on an old page', async () => {
+  const { post } = await make();
+  const id = 'ab'.repeat(32);
+  assert.deepEqual((await post('/notebooks/read', { id })).body, { version: 0, data: '' });
+  assert.deepEqual((await post('/notebooks/write', { id, version: 1, data: 'one' })).body, { saved: true });
+  assert.deepEqual((await post('/notebooks/write', { id, version: 1, data: 'other' })).body, { saved: false });
+  assert.deepEqual((await post('/notebooks/write', { id, version: 2, data: 'two' })).body, { saved: true });
+  assert.deepEqual((await post('/notebooks/read', { id })).body, { version: 2, data: 'two' });
+  assert.deepEqual((await post('/notebooks/read', { id: 'cd'.repeat(32) })).body, { version: 0, data: '' });
+  for (const wrong of [{ id: 'short' }, { id, version: 3, data: '' }, { id, version: 3, data: 'a'.repeat(48_001) }]) assert.equal((await post('/notebooks/write', { version: 3, data: 'x', ...wrong })).status, 400);
 });
 
 test('refuses requests that it cannot read', async () => {

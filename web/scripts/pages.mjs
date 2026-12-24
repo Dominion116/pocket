@@ -16,7 +16,7 @@ export const pages = [
   { file: 'app/index.html', entry: 'app', title: 'Open the app | Pocket', text: 'Try Pocket in your browser with a sample family and test money. You can be the parent or the child, and you do not need an account.' },
   { file: 'design-system/index.html', entry: 'system', title: 'The Pocket design system', text: 'This page documents the colours, type, components, illustrations and motion that Pocket is built from.' },
   { file: 'passkey/index.html', entry: 'passkey', title: 'Try a passkey on Stellar | Pocket', text: 'Create a passkey, sign in with it and approve a call that a contract on the Stellar test network checks.' },
-  { file: 'privacy/index.html', entry: 'legal', title: 'Privacy policy | Pocket', text: 'This page explains what the Pocket preview stores in your browser, what it does not collect, and how you can delete it.' },
+  { file: 'privacy/index.html', entry: 'legal', title: 'Privacy policy | Pocket', text: 'This page explains what Pocket stores in your browser and on Stellar, what it does not collect, and how you can delete it.' },
   { file: 'terms/index.html', entry: 'legal', title: 'Terms of service | Pocket', text: 'These terms explain what you can expect from the Pocket preview, which uses test money that has no value.' },
   { file: '404.html', entry: 'notfound', title: 'This page is missing | Pocket', text: 'The page you asked for could not be found. You can go back to the Pocket home page from here.', hidden: true },
   { file: 'og/index.html', entry: 'og', title: 'Open Graph image | Pocket', text: 'This page is the source of the sharing image.', hidden: true },

@@ -159,7 +159,7 @@ function Closing() {
   return (
     <section className="closing" ref={scene}><div className="container split">
       <Garden />
-      <div className="split__copy" style={{ order: -1 }}><Words>Start with a little pocket money.</Words><p className="lede">The full app opens in your browser with a sample family and test money. You do not need an account.</p><ArrowLink href="/app/">Open the full app</ArrowLink></div>
+      <div className="split__copy" style={{ order: -1 }}><Words>Start with a little pocket money.</Words><p className="lede">You can open a sample family on the Stellar test network in about half a minute. You do not need an account, and the money has no value.</p><ArrowLink href="/app/#/demo">Open a demo family</ArrowLink></div>
     </div></section>
   );
 }
