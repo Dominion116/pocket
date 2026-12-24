@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon } from '../components/ui';
-import { days, goalOpen, judge, leftToday, money, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
+import { days, goalOpen, judge, leftToday, levelOf, money, nextLevel, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
 import { lessons } from './lessons';
 import { isAddress } from '../stellar/address';
 import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
@@ -9,11 +9,12 @@ type P = { c: Child; base: string };
 function Home({ c, base }: P) {
   const [s] = useFamily();
   const weeks = streakOf(c);
+  const next = nextLevel(weeks);
   const log = s.log.filter((e) => e.childId === c.id).slice(0, 4);
   return (
     <Screen title={`Hello, ${c.name}.`} lede={c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'You do not have an allowance yet.'}>
       <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum">{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
-      <div className="stats"><Card><Glyph icon="star" tone="sun" /><p className="title-lg">{weeks} {weeks === 1 ? 'week' : 'weeks'}</p><p className="small subtle">{weeks ? 'This is how long you have kept saving.' : 'Save this week to start a streak.'}</p></Card><Card><Glyph icon="book" tone="blue" /><p className="title-lg">{c.badges.length} of {lessons.length}</p><p className="small subtle">These are the badges you have earned.</p></Card></div>
+      <div className="stats"><Card><Glyph icon="star" tone="sun" /><p className="title-lg">{weeks} {weeks === 1 ? 'week' : 'weeks'}</p><p className="small subtle">{!weeks ? 'Save this week to plant your first seed.' : next ? `Your streak is a ${levelOf(weeks)!.toLowerCase()}. Reach ${next[0]} weeks to grow a ${next[1].toLowerCase()}.` : 'Your streak has grown into a tree.'}</p></Card><Card><Glyph icon="book" tone="blue" /><p className="title-lg">{c.badges.length} of {lessons.length}</p><p className="small subtle">These are the badges you have earned.</p></Card></div>
       <Card title="Your goals" action={<a className="textlink" href={`${base}/goals`}>See your goals</a>}>{c.goals.length ? c.goals.slice(0, 2).map((g) => <div className="mini" key={g.id}><p><b>{g.name}</b><span className="tnum">{money(g.saved)} of {money(g.target)}</span></p><Meter value={g.saved} max={g.target} label={g.name} /></div>) : <p className="subtle">You have not made a goal yet.</p>}</Card>
       <Card title="What happened lately">{log.length ? <ul className="list">{log.map((e) => <EntryRow e={e} key={e.id} />)}</ul> : <p className="subtle">Your payments and rewards will appear here.</p>}</Card>
     </Screen>
@@ -99,12 +100,20 @@ function Chores({ c }: P) {
   );
 }
 function Lessons({ c, base }: P) {
+  const [s] = useFamily();
+  const earned = (title: string) => s.log.find((e) => e.childId === c.id && e.kind === 'bonus' && e.title === title);
   return (
     <Screen title="Lessons" lede="Pass a short quiz to earn each badge.">
-      <Card title="Your badges"><ul className="badges">{lessons.map((l) => { const got = c.badges.includes(l.id); return <li key={l.id} data-got={got}><span style={got ? { background: l.color } : undefined}><Icon name={got ? l.icon : 'lock'} size={26} /></span><small>{l.title}<span className="sr-only">{got ? ' has been earned.' : ' has not been earned yet.'}</span></small></li>; })}</ul></Card>
+      <Card title="Your badges"><ul className="badges">{lessons.map((l) => { const got = c.badges.includes(l.id); const e = got ? earned(l.title) : undefined; const day = e && new Date(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); return <li key={l.id} data-got={got}><span style={got ? { background: l.color } : undefined}><Icon name={got ? l.icon : 'lock'} size={26} /></span><small>{l.title}<span className="sr-only">{got ? ' has been earned.' : ' has not been earned yet.'}</span>{day && <><br />{e.tx ? <a className="textlink" href={`https://stellar.expert/explorer/testnet/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`Earned on ${day}. See this badge on Stellar.`}>{day}</a> : <span className="subtle">{day}</span>}</>}</small></li>; })}</ul></Card>
       <Card title="All lessons"><ul className="list">{lessons.map((l) => <li key={l.id}><a className="row row--link" href={`${base}/lessons/${l.id}`}><span className="glyph" style={{ background: l.color, color: 'var(--color-ink-strong)' }}><Icon name={l.icon} size={18} /></span><div><b>{l.title}</b><small>It has three questions.</small></div>{c.badges.includes(l.id) && <Badge tone="leaf">Passed</Badge>}<Icon name="arrow" size={16} /></a></li>)}</ul></Card>
     </Screen>
   );
+}
+/** Mixes the answers, so that nobody can pass by always choosing the same place. */
+function mix(options: string[]) {
+  const order = options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return order;
 }
 function Quiz({ c, base, id }: P & { id: string }) {
   const [, send] = useFamily();
@@ -114,6 +123,7 @@ function Quiz({ c, base, id }: P & { id: string }) {
   const [pick, setPick] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const q = l.questions[step];
+  const order = useMemo(() => (q ? mix(q.options) : []), [q]);
   const passed = score === l.questions.length;
   const next = async () => {
     // The badge has to be saved before the next page can say that it was earned.
@@ -124,10 +134,11 @@ function Quiz({ c, base, id }: P & { id: string }) {
   return (
     <Screen title={l.title} back={[`${base}/lessons`, 'Back to all lessons']}>
       <Meter value={Math.max(0, step + (pick === null ? 0 : 1))} max={l.questions.length} label="Lesson progress" />
-      {step < 0 && <Card>{l.intro.map((t) => <p className="lede" key={t}>{t}</p>)}<Button onClick={() => setStep(0)}>Start the questions</Button></Card>}
-      {q && <Card title={`Question ${step + 1} of ${l.questions.length}`}><p className="lede">{q.q}</p><div className="answers">{q.options.map((o, i) => <button type="button" key={o} aria-pressed={pick === i} disabled={pick !== null} data-state={pick === null ? undefined : i === q.right ? 'right' : pick === i ? 'wrong' : undefined} onClick={() => { setPick(i); if (i === q.right) setScore(score + 1); }}>{o}</button>)}</div>
+      {step < 0 && <Card>{l.intro.map((t) => <p className="lede" key={t}>{t}</p>)}<div className="example" style={{ borderColor: l.color }}><h2 className="title-sm">Here is an example</h2><p>{l.example}</p></div><Button onClick={() => setStep(0)}>Start the questions</Button></Card>}
+      {q && <Card title={`Question ${step + 1} of ${l.questions.length}`}><p className="lede">{q.q}</p><div className="answers">{order.map((i) => [q.options[i], i] as const).map(([o, i]) => <button type="button" key={o} aria-pressed={pick === i} disabled={pick !== null} data-state={pick === null ? undefined : i === q.right ? 'right' : pick === i ? 'wrong' : undefined} onClick={() => { setPick(i); if (i === q.right) setScore(score + 1); }}>{o}</button>)}</div>
         <p role="status">{pick !== null && <><b>{pick === q.right ? 'That is right. ' : 'That is not the best answer. '}</b>{q.why}</>}</p>{pick !== null && <Button onClick={next}>{step === l.questions.length - 1 ? 'See the result' : 'Go to the next question'}</Button>}</Card>}
       {step >= l.questions.length && <Card><div className="empty"><span className="medal" style={{ background: passed ? l.color : 'var(--color-surface-2)' }}><Icon name={passed ? l.icon : 'book'} size={44} /></span><p className="title-lg">{passed ? 'You earned the badge.' : `You got ${score} of ${l.questions.length} right.`}</p><p className="subtle">{passed ? 'It joins your other badges.' : 'All the answers have to be right to earn the badge.'}</p></div>
+        {passed && <div className="example" style={{ borderColor: l.color }}><h2 className="title-sm">Try this next</h2><p>{l.tip}</p></div>}
         <div className="acts acts--fill">{passed ? <ButtonLink href={`${base}/lessons/${following.id}`}>Open the next lesson</ButtonLink> : <Button onClick={() => { setStep(-1); setScore(0); }}>Try the lesson again</Button>}<ButtonLink tone="quiet" href={`${base}/lessons`}>See all lessons</ButtonLink></div></Card>}
     </Screen>
   );

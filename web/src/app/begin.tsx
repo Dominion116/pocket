@@ -5,8 +5,8 @@ import { Logo } from '../components/chrome';
 import { Button, ButtonLink, Icon } from '../components/ui';
 import { practiceAddress } from '../stellar/address';
 import { passkeysWork } from '../stellar/passkey';
-import { explain, newFamily, openDemo, readInvite } from './live';
-import { draft } from './session';
+import { explain, newChild, newFamily, openDemo, readInvite } from './live';
+import { draft, useSaved, type Draft } from './session';
 import { go } from './shared';
 
 export function DemoSetup() {
@@ -33,28 +33,54 @@ export function DemoSetup() {
   );
 }
 
+type Step = { title: string; text: string; run: () => Promise<void> };
+/** Walks through the approvals one by one. With `auto`, it goes on by itself, because nobody has to confirm anything. */
+function Steps({ steps, auto, needsPasskey, onDone }: { steps: Step[]; auto?: boolean; needsPasskey: boolean; onDone: () => void }) {
+  const works = !needsPasskey || passkeysWork();
+  const [at, setAt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState(works ? '' : 'This browser does not support passkeys. You can still open a demo family.');
+  const begun = useRef(false);
+  const run = async (from: number) => {
+    setBusy(true); setBad('');
+    try {
+      for (let i = from; i < steps.length; i += 1) {
+        await steps[i].run();
+        if (i === steps.length - 1) return onDone();
+        setAt(i + 1);
+        if (!auto) break;
+      }
+    } catch (e) { setBad(explain(e)); }
+    setBusy(false);
+  };
+  useEffect(() => { if (auto && !begun.current) { begun.current = true; void run(0); } }, []);
+  return (
+    <><ol className="setup">{steps.map((s, i) => <li key={s.title} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} aria-current={i === at ? 'step' : undefined}><i>{i < at ? <Icon name="check" size={16} /> : i + 1}</i><div><b>{s.title}</b><small>{s.text}</small></div></li>)}</ol>
+      <p className="small" role="status" data-bad={!!bad}>{bad || (auto ? 'Each step is a transaction on the Stellar test network.' : busy ? 'Confirm on your device if it asks. The network then needs a few seconds.' : 'Your device will ask for your fingerprint, your face or your screen lock.')}</p>
+      <Button disabled={busy || !works} onClick={() => run(at)}>{busy ? 'Please wait' : steps[at].title}</Button></>
+  );
+}
+
 export function PasskeySetup() {
   const d = draft.now;
   const steps = useRef(d ? newFamily(d) : []);
-  const [at, setAt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [bad, setBad] = useState(passkeysWork() ? '' : 'This browser does not support passkeys. You can still open a demo family.');
   useEffect(() => { document.title = 'Create your passkeys | Pocket'; if (!d) go('/start'); }, []);
-  if (!d) return null;
-  const run = async () => {
-    setBusy(true); setBad('');
-    try { await steps.current[at].run(); if (at === steps.current.length - 1) { draft.now = null; go('/parent'); } else setAt(at + 1); } catch (e) { setBad(explain(e)); }
-    setBusy(false);
-  };
+  if (!steps.current.length) return null;
   return (
     <main className="gate" id="main"><Logo />
       <div className="form gate__form"><p className="small subtle">Your family on the Stellar test network</p><h1 className="display-md">Four approvals set everything up.</h1>
-        <ol className="setup">{steps.current.map((s, i) => <li key={s.title} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} aria-current={i === at ? 'step' : undefined}><i>{i < at ? <Icon name="check" size={16} /> : i + 1}</i><div><b>{s.title}</b><small>{s.text}</small></div></li>)}</ol>
-        <p className="small" role="status" data-bad={!!bad}>{bad || (busy ? 'Confirm on your device if it asks. The network then needs a few seconds.' : 'Your device will ask for your fingerprint, your face or your screen lock.')}</p>
-        <Button disabled={busy || !passkeysWork()} onClick={run}>{busy ? 'Please wait' : steps.current[at].title}</Button>
-        {at === 0 && !busy && <ButtonLink tone="quiet" href="#/start">Go back</ButtonLink>}
+        <Steps steps={steps.current} needsPasskey onDone={() => { draft.now = null; go('/parent'); }} />
+        <ButtonLink tone="quiet" href="#/start">Start again</ButtonLink>
       </div></main>
   );
+}
+
+/** Adds a child to the family that is open. */
+export function ChildSteps({ details, onDone }: { details: Omit<Draft, 'parent'>; onDone: () => void }) {
+  const saved = useSaved();
+  const session = saved.mode === 'preview' ? undefined : saved[saved.mode];
+  const steps = useRef(session ? newChild(session, details) : []);
+  return steps.current.length ? <Steps steps={steps.current} auto={session?.demo} needsPasskey={!session?.demo} onDone={onDone} /> : null;
 }
 
 export function Join({ code }: { code: string }) {

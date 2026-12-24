@@ -1,11 +1,12 @@
 /** Runs the same screens as the preview, but with a family on the Stellar test network. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { address, bytes, call, cents, DOLLAR, FAUCET, latestLedger, number, readEvents, readFamily, seconds, text, type By, type Happened } from '../stellar/family';
+import { address, bytes, call, cents, DOLLAR, FAUCET, keyOf, latestLedger, number, readEvents, readFamily, seconds, text, type By, type Happened } from '../stellar/family';
 import { changeNote, newKey, readNote, type Note } from '../stellar/notebook';
 import { createPasskey, toText } from '../stellar/passkey';
+import { pretendPasskey } from '../stellar/pretend';
 import { Refused, ask } from '../stellar/server';
 import { lessons } from './lessons';
-import { keepSession, type Draft, type Session, type Signer } from './session';
+import { addSigner, keepSession, type Draft, type Session, type Signer } from './session';
 import { dayKey, days, FamilyContext, goalOpen, judge, money, thisWeek, type Action, type Chore, type Entry, type Family } from './state';
 
 const DAY = 86_400;
@@ -277,6 +278,7 @@ export default function Live({ session, fallback, broken, children }: { session:
 
   async function send(a: Action): Promise<boolean> {
     if (a.type === 'hush') { setToast(null); return true; }
+    if (a.type === 'look') return refresh().then(() => true, () => false);
     if (working.current) return false;
     working.current = true;
     turn.current += 1; // An answer that is already on its way would be out of date.
@@ -333,6 +335,30 @@ export function newFamily(d: Draft) {
       await call(FAUCET, 'give', [address(made.family!), cents(5_000)]);
       await changeNote(key, (n) => ({ ...n, children: [{ address: made.wallet!, name: d.name, age: d.age }] }), empty(d.parent));
       keepSession({ demo: false, family: made.family!, parent: made.parent!, key, from: made.from!, signers: { parent: { kind: 'passkey', id: made.parentId! }, [made.wallet!]: { kind: 'passkey', id: made.childId!, publicKey: made.childKey } } });
+    } },
+  ];
+}
+
+/** The steps that add another child to a family. A demo family makes an open key instead of a passkey. */
+export function newChild(session: Session, d: Omit<Draft, 'parent'>) {
+  const made: { signer?: Signer; key?: string; wallet?: string } = {};
+  const parent: By = { signer: session.signers.parent, as: 'account' };
+  return [
+    { title: session.demo ? `Create ${d.name}’s wallet` : `Make ${d.name}’s passkey`, text: 'The wallet will follow the daily limit that you chose.', run: async () => {
+      if (!made.signer) {
+        if (session.demo) { const p = await pretendPasskey(); made.key = toText(p.publicKey); made.signer = { kind: 'pretend', secret: p.secret }; }
+        else { const p = await createPasskey(d.name); made.key = toText(p.publicKey); made.signer = { kind: 'passkey', id: p.id, publicKey: made.key }; }
+      }
+      made.wallet = (await ask<{ wallet: string }>('/wallets', { childKey: made.key, parentKey: toText(await keyOf(session.parent)), family: session.family, dailyLimit: d.limit })).wallet;
+    } },
+    { title: `Add ${d.name} to the family`, text: session.demo ? 'The parent’s key approves this.' : 'Your passkey approves this.', run: async () => {
+      const wallet = made.wallet!;
+      if (!(await readFamily(session.family, [])).members.includes(wallet)) await call(session.family, 'add_child', [address(wallet)], parent);
+      await changeNote(session.key, (n) => (n.children.some((c) => c.address === wallet) ? n : { ...n, children: [...n.children, { address: wallet, name: d.name, age: d.age }] }));
+      addSigner(session.family, wallet, made.signer!);
+    } },
+    { title: 'Approve the allowance', text: `${money(d.allowance)} will arrive every ${days[d.day]}.`, run: async () => {
+      await call(session.family, 'set_allowance', [address(made.wallet!), cents(d.allowance), seconds(WEEK), seconds(firstPayment(d.day, false))], parent);
     } },
   ];
 }

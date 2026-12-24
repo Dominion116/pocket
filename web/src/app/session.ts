@@ -25,6 +25,12 @@ function set(next: Saved) {
   listeners.forEach((f) => f());
 }
 export const keepSession = (s: Session) => set({ ...saved, mode: s.demo ? 'demo' : 'family', [s.demo ? 'demo' : 'family']: s });
+/** Lets this device sign for one more person in a family that it already knows. */
+export function addSigner(family: string, who: string, signer: Signer) {
+  const slot = saved.demo?.family === family ? 'demo' : 'family';
+  const session = saved[slot];
+  if (session?.family === family) set({ ...saved, [slot]: { ...session, signers: { ...session.signers, [who]: signer } } });
+}
 export const openMode = (mode: Mode) => set({ ...saved, mode });
 export const useSaved = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => saved);
 

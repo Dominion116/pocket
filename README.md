@@ -23,6 +23,26 @@ Pocket gives a child a wallet of their own, and a parent sets the rules for it. 
 > [!IMPORTANT]
 > Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
+## Try it in five minutes
+
+You do not need a passkey, a wallet or any money for this.
+
+1. Open the [demo family](https://pocket-c9a.pages.dev/app/#/demo). It takes about half a minute, because every step is a real transaction.
+2. Choose **Amara** and pay the corner shop $2. The wallet allows it, because the shop is approved and the amount is within the daily limit.
+3. Pay somebody new, and use a practice address. The payment becomes a request.
+4. Open **Chores** and mark a job as done.
+5. Select Amara's name to change person, and choose **Ngozi**. Open **Requests** to approve the payment and the job.
+6. Open **Activity** and select a date to see that transaction on a public explorer.
+
+To use passkeys, [create your own family](https://pocket-c9a.pages.dev/app/#/start) on a phone or a computer with a fingerprint reader, face recognition or a screen lock.
+
+## Why Stellar
+
+- **The rules are in the wallet.** Each child's wallet is a smart account. The network runs its `__check_auth` function before any money moves, so the app cannot skip a rule.
+- **Passkeys sign directly.** Stellar can check the kind of signature that phones and laptops make, so there is no secret phrase.
+- **Families never pay a fee.** The server wraps each call in a fee bump and pays for it.
+- **Small amounts make sense.** Most calls cost about 0.01 XLM in fees on the test network.
+
 ## Features
 
 - **Allowance:** A parent chooses an amount and a day of the week.
@@ -30,7 +50,9 @@ Pocket gives a child a wallet of their own, and a parent sets the rules for it. 
 - **Savings goals:** Money stays locked until the goal is met or a parent agrees to open it.
 - **Limits and approvals:** Children can pay approved people within a daily limit. Anything else becomes a request.
 - **Freeze:** A parent can stop all payments from a wallet.
-- **Lessons:** Five short lessons with quizzes earn badges.
+- **Lessons:** Five short lessons with quizzes earn badges that are recorded on Stellar.
+- **Streaks:** Saving every week grows a streak from a seed into a tree.
+- **Lost phones:** A child can move to a new phone once a parent approves it.
 
 ## Get started
 
@@ -68,6 +90,7 @@ The deploy script makes a throwaway account, funds it with free test money and w
 
 | On testnet | Address or hash |
 | --- | --- |
+| Server | [pocket-server.limbotech116.workers.dev](https://pocket-server.limbotech116.workers.dev/health) |
 | `hello` contract | [`CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75`](https://stellar.expert/explorer/testnet/contract/CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75) |
 | Demo dollar | [`CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD`](https://stellar.expert/explorer/testnet/contract/CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD) |
 | `faucet` contract | [`CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS`](https://stellar.expert/explorer/testnet/contract/CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS) |

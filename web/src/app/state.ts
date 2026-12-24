@@ -31,6 +31,10 @@ export const thisWeek = () => { const d = new Date(); return Math.floor((Date.UT
 export const spentToday = (c: Child) => (c.spentDay === dayKey() ? c.spent : 0);
 export const leftToday = (c: Child) => Math.max(0, c.limit - spentToday(c));
 export const streakOf = (c: Child) => (c.savedWeek >= thisWeek() - 1 ? c.streak : 0);
+/** A streak grows through four levels, like a plant. */
+export const levels = [[1, 'Seed'], [2, 'Sprout'], [4, 'Sapling'], [8, 'Tree']] as const;
+export const levelOf = (weeks: number) => levels.filter(([from]) => weeks >= from).at(-1)?.[1];
+export const nextLevel = (weeks: number) => levels.find(([from]) => from > weeks);
 export const goalOpen = (g: Goal) => g.saved >= g.target || g.released;
 
 export type Verdict = { kind: 'send' | 'ask' | 'stop'; text: string };
@@ -71,7 +75,8 @@ export function sample(): Family {
 }
 
 export type Action =
-  | { type: 'create'; parent: string; name: string; age: number; allowance: number; day: number; limit: number } | { type: 'reset' } | { type: 'hush' }
+  | { type: 'create'; parent: string; name: string; age: number; allowance: number; day: number; limit: number } | { type: 'reset' } | { type: 'hush' } | { type: 'look' }
+  | { type: 'addChild'; name: string; age: number; allowance: number; day: number; limit: number }
   | { type: 'fund'; amount: number } | { type: 'edit'; childId: string; patch: Partial<Pick<Child, 'limit' | 'frozen' | 'allowance' | 'day'>>; text: string }
   | { type: 'allowance'; childId: string } | { type: 'payee'; childId: string; name: string; address?: string } | { type: 'unpayee'; childId: string; id: number }
   | { type: 'post'; childId: string; name: string; reward: number } | { type: 'done'; id: number } | { type: 'grade'; id: number; ok: boolean }
@@ -82,6 +87,7 @@ export type Action =
 export function reduce(s: Family, a: Action): Family {
   if (a.type === 'reset') return { ...sample(), toast: { id: 1, text: 'The sample family is back to the start.' } };
   if (a.type === 'hush') return { ...s, toast: null };
+  if (a.type === 'look') return s; // Only a family on Stellar has something new to look for.
   const id = s.nextId;
   const say = (text: string, next: Partial<Family> = {}, bad = false): Family => ({ ...s, ...next, nextId: id + 2, toast: { id, text, bad } });
   const kid = (cid: string) => s.children.find((c) => c.id === cid)!;
@@ -93,6 +99,8 @@ export function reduce(s: Family, a: Action): Family {
   switch (a.type) {
     case 'create':
       return say(`${a.name}’s wallet is ready.`, { parent: a.parent, vault: 5000, requests: [], chores: [], log: [], children: [child('first', a.name, a.age, { allowance: a.allowance, day: a.day, limit: a.limit })] });
+    case 'addChild':
+      return say(`${a.name}’s wallet is ready.`, { children: [...s.children, child(`child-${id}`, a.name, a.age, { allowance: a.allowance, day: a.day, limit: a.limit })] });
     case 'fund':
       return say(`${money(a.amount)} of test money was added.`, { vault: s.vault + a.amount });
     case 'edit':
