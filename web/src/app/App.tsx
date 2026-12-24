@@ -101,7 +101,7 @@ function Shell({ route }: { route: string }) {
     <div className="app">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to the main content</a>
       <aside className="app__side">
-        <div className="app__top"><Logo /><a className="who" href="#/" aria-label={`You are viewing Pocket as ${who}. Change person.`}><Avatar name={who} /><span>{who}</span></a></div>
+        <div className="app__top"><Logo /><a className="who" href="#/"><Avatar name={who} /><span>{who}<span className="sr-only"> is using Pocket. Change person.</span></span></a></div>
         <nav className="tabs" aria-label="App"><ul>{nav.map(([to, label, icon]) => <li key={label}><a href={to ? `${base}/${to}` : base} aria-current={here === to ? 'page' : undefined}><Icon name={icon} />{label}{to === 'requests' && waiting > 0 && <span className="count">{waiting}<span className="sr-only"> waiting</span></span>}</a></li>)}</ul></nav>
         <div className="app__foot">{live ? <><p className="small subtle">This family is on the Stellar test network. The money has no value.</p><a className="textlink small" href={`https://stellar.expert/explorer/testnet/contract/${live.family}`} target="_blank" rel="noreferrer">See the family contract</a></> : <><p className="small subtle">This is a preview with pretend money. It is saved only in this browser.</p><Button small tone="quiet" onClick={() => { send({ type: 'reset' }); go(isParent ? '/parent' : '/kid/amara'); }}>Reset the preview</Button></>}<a className="textlink small" href="/docs/">Read the docs</a></div>
       </aside>

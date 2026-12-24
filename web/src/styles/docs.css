@@ -22,6 +22,7 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; f
 .code__bar button { min-height: 36px; padding-inline: 12px; border-radius: 10px; font-weight: 500; color: var(--color-ink-strong); }
 .code pre { padding: 16px; overflow-x: auto; font-size: 14px; line-height: 22px; color: var(--color-ink-strong); }
 .callout { display: flex; gap: 12px; margin-block: 20px; padding: 16px; border: 1px solid #c3dcfb; border-radius: 16px; background: #f3f8ff; } .callout svg { flex: none; margin-block-start: 2px; color: var(--color-primary); } .callout p { margin: 0; }
+.article .callout a { color: var(--color-on-info); }
 .callout[data-warn="true"] { border-color: #f2dcae; background: #fffaf0; } .callout[data-warn="true"] svg { color: var(--color-sun-text); }
 .table { margin-block: 20px; overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px; text-align: start; }
 @media (min-width: 600px) { td:first-child:not(:last-child) { white-space: nowrap; } td:first-child > code { overflow-wrap: normal; } }

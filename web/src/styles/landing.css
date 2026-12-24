@@ -203,3 +203,5 @@
 
 .closing { background: var(--color-surface); padding-block: 72px; overflow: hidden; }
 .closing .split__copy { justify-items: start; }
+/* Safari needs a width here, because it would otherwise draw the garden at its full size. */
+.closing .scene { width: 100%; min-width: 0; height: auto; }

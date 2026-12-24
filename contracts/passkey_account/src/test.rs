@@ -1,5 +1,8 @@
 use super::*;
-use soroban_sdk::{vec, Address, Bytes, IntoVal, InvokeError};
+use soroban_sdk::{
+    testutils::{storage::Instance as _, Ledger as _},
+    vec, Address, Bytes, IntoVal, InvokeError,
+};
 use webauthn::testutils::Passkey;
 
 const PAYLOAD: [u8; 32] = [7; 32];
@@ -57,4 +60,16 @@ fn refuses_changed_or_short_data() {
     let mut empty = good;
     empty.client_data_json = Bytes::new(&env);
     assert_eq!(check(&env, &account, empty), Err(Ok(Error::WrongChallenge)));
+}
+
+#[test]
+fn use_keeps_the_account_from_being_archived() {
+    let env = Env::default();
+    let account = setup(&env);
+    let left = || env.as_contract(&account, || env.storage().instance().get_ttl());
+    assert_eq!(left(), KEEP_FOR);
+    env.ledger().with_mut(|l| l.sequence_number += 40 * LEDGERS_A_DAY);
+    assert_eq!(left(), 50 * LEDGERS_A_DAY);
+    assert_eq!(check(&env, &account, Passkey::new(1).sign(&env, &PAYLOAD)), Ok(()));
+    assert_eq!(left(), KEEP_FOR);
 }
