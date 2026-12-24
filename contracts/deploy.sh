@@ -18,20 +18,40 @@ elif [ -n "${FRESH:-}" ]; then
 fi
 stellar contract build --locked
 
-# The hello contract keeps its address, so it is deployed only when there is no record of it.
-hello=$(sed -n 's/.*"hello": "\(.*\)".*/\1/p' "$record" 2>/dev/null || true)
-[ -n "$hello" ] || hello=$(stellar contract deploy --wasm "$out/hello.wasm" --source "$payer" "${network[@]}")
-# Each person gets their own copy of an account contract, so only the code is uploaded here.
+deploy() { stellar contract deploy --wasm "$out/$1.wasm" --source "$payer" "${network[@]}" "${@:2}"; }
 upload() { stellar contract upload --wasm "$out/$1.wasm" --source "$payer" "${network[@]}"; }
+recorded() { sed -n "s/.*\"$1\": \"\(.*\)\".*/\1/p" "$record" 2>/dev/null || true; }
+
+# These contracts keep their addresses, so they are deployed only when there is no record of them.
+hello=$(recorded hello)
+[ -n "$hello" ] || hello=$(deploy hello)
+
+# The demo dollar is a test asset with no value. The faucet becomes its administrator, so anybody can ask for some and
+# the key that created the asset is not needed again.
+dollar=$(recorded dollar)
+faucet=$(recorded faucet)
+if [ -z "$dollar" ] || [ -z "$faucet" ]; then
+  issuer=pocket-issuer-$(date +%s)
+  stellar keys generate "$issuer" "${network[@]}" --fund
+  dollar=$(stellar contract asset deploy --asset "DEMOUSD:$(stellar keys address "$issuer")" --source "$payer" "${network[@]}")
+  faucet=$(deploy faucet -- --token "$dollar")
+  stellar contract invoke --id "$dollar" --source "$issuer" "${network[@]}" -- set_admin --new_admin "$faucet"
+fi
+
+# Each person and each family gets their own copy of these contracts, so only the code is uploaded here.
 passkey_account=$(upload passkey_account)
 pocket_account=$(upload pocket_account)
+pocket_family=$(upload pocket_family)
 
 cat > "$record" <<JSON
 {
   "network": "testnet",
   "hello": "$hello",
+  "dollar": "$dollar",
+  "faucet": "$faucet",
   "passkeyAccountWasm": "$passkey_account",
-  "pocketAccountWasm": "$pocket_account"
+  "pocketAccountWasm": "$pocket_account",
+  "pocketFamilyWasm": "$pocket_family"
 }
 JSON
 cat "$record"
