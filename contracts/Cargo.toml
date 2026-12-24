@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["hello", "passkey_account", "pocket_account", "webauthn"]
+members = ["faucet", "hello", "passkey_account", "pocket_account", "pocket_family", "webauthn"]
 
 [workspace.package]
 edition = "2021"

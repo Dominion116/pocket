@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet contract is built and tested on the test network. The family contract and the server are not built yet, so please do not use Pocket with real money.
+> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The server is not built yet, so please do not use Pocket with real money.
 
 ## Features
 
@@ -69,16 +69,22 @@ The deploy script makes a throwaway account, funds it with free test money and w
 | On testnet | Address or hash |
 | --- | --- |
 | `hello` contract | [`CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75`](https://stellar.expert/explorer/testnet/contract/CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75) |
+| Demo dollar | [`CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD`](https://stellar.expert/explorer/testnet/contract/CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD) |
+| `faucet` contract | [`CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS`](https://stellar.expert/explorer/testnet/contract/CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS) |
 | `passkey_account` code | `ef81d95f5f75243fb81e93f2b3ff740bcce84f0a2240f7697f44366bea303b65` |
 | `pocket_account` code | `dbf03b3c79bc69e5d13ccdfbe01c1deefe919db4a815d58990a641e979d2f32a` |
+| `pocket_family` code | `8297928ad50e348a207c54f1b26458612915baf45e521074db47105b319f0ebb` |
 
-Each person who uses the passkey test gets their own copy of `passkey_account`, and each child will get their own copy of `pocket_account`.
+Each person who uses the passkey test gets their own copy of `passkey_account`, each child will get their own copy of `pocket_account`, and each family will get their own copy of `pocket_family`.
 
-To check the wallet's rules on the test network with free test money, run this:
+The demo dollar has no value. Anybody can call `give` on the faucet to receive up to 100 of them at a time.
+
+To check the rules on the test network with free test money, run these scripts. The second one needs Node.js 22.18 or newer.
 
 ```bash
 cd web
-node scripts/try-wallet.mjs
+node scripts/try-wallet.mjs    # It checks the limits, payees and freezing.
+node scripts/try-family.mjs    # It checks allowance, chores, goals and lessons.
 ```
 
 ## Project structure
@@ -87,14 +93,16 @@ node scripts/try-wallet.mjs
 PRD.md                  The product requirements
 .devcontainer/          The setup for a GitHub Codespace
 contracts/
+  faucet/               Gives away demo dollars for testing
   hello/                A small contract that needs approval, used for testing
   passkey_account/      An account that one passkey controls, used for testing
   pocket_account/       A child's wallet, with limits, approved payees and freezing
+  pocket_family/        A family's allowance, chores, goals, lessons and streaks
   webauthn/             The passkey check that both accounts share
   deploy.sh             Builds the contracts and puts them on testnet
 web/
   scripts/pages.mjs     Lists every page and writes its HTML file
-  scripts/try-wallet.mjs  Checks the wallet's rules on the test network
+  scripts/try-*.mjs     Check the contracts on the test network, with helpers in testnet.mjs
   src/app/              The parent and child app, with its rules in state.ts
   src/components/       Shared controls, navigation and illustrations
   src/docs-content.tsx  The text of the docs
@@ -122,4 +130,6 @@ Set `SITE_URL` before you build if you host the site at another address, so that
 
 `pocket_account` is a child's wallet, and the network runs its rules before any money moves. The child can pay approved people within a daily limit, and the parent's passkey can approve anything else. The [contract docs](https://pocket-c9a.pages.dev/docs/pocket-account/) list every function and error.
 
-`pocket_family` is planned next. It will handle allowance, chores, goals and lessons. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+`pocket_family` holds the family pot and the children's savings. It pays allowance on time, pays for chores that a parent has approved, and keeps goals locked until they are reached. It also records lesson badges and saving streaks. Its [contract docs](https://pocket-c9a.pages.dev/docs/pocket-family/) explain what is public on the network.
+
+The server and the connection between the app and these contracts are planned next. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
