@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { Brand, type BrandName } from '../components/brands';
 import { Footer, Header } from '../components/chrome';
+import { Payee } from '../components/faces';
 import { Garden, HeroLeft, HeroRight, HeroRow, RestScene, useScene } from '../components/art';
 import { FamilyDemo } from '../components/demo';
 import { PauseButton, Stage, type Hand } from '../components/motion';
@@ -96,7 +97,7 @@ function Activity() {
   return (
     <Stage run={run} className="tile"><Phone label="A phone showing activity" title="Amara’s activity">
       <div className="stack activity"><div className="seg">{['Everything', 'Money in', 'Money out'].map((t) => <button type="button" key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
-        <div className="rows" key={tab} tabIndex={0} role="group" aria-label="Payments">{events.filter((e) => tab === 'Everything' || e.who === tab).map((e) => <div className="row" key={e.name}><Glyph icon={e.icon} tone={e.tone} /><div><b>{e.name}</b><small>{e.text}</small></div><span className="amount">{e.amount}</span></div>)}</div></div>
+        <div className="rows" key={tab} tabIndex={0} role="group" aria-label="Payments">{events.filter((e) => tab === 'Everything' || e.who === tab).map((e) => <div className="row" key={e.name}>{e.icon === 'send' ? <Payee name={e.name} size={36} /> : <Glyph icon={e.icon} tone={e.tone} />}<div><b>{e.name}</b><small>{e.text}</small></div><span className="amount">{e.amount}</span></div>)}</div></div>
     </Phone></Stage>
   );
 }

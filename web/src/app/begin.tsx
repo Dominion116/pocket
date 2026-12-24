@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pip, useScene } from '../components/art';
 import { Brand } from '../components/brands';
 import { Logo } from '../components/chrome';
+import { Avatar } from '../components/faces';
 import { Button, ButtonLink, Icon } from '../components/ui';
 import { practiceAddress } from '../stellar/address';
 import { passkeysWork } from '../stellar/passkey';
@@ -77,7 +78,7 @@ export function PasskeySetup() {
 }
 
 /** Adds a child to the family that is open. */
-export function ChildSteps({ details, onDone }: { details: Omit<Draft, 'parent'>; onDone: () => void }) {
+export function ChildSteps({ details, onDone }: { details: Omit<Draft, 'parent' | 'parentFace'>; onDone: () => void }) {
   const saved = useSaved();
   const session = saved.mode === 'preview' ? undefined : saved[saved.mode];
   const steps = useRef(session ? newChild(session, details) : []);
@@ -92,6 +93,7 @@ export function Join({ code }: { code: string }) {
   const accept = async () => { setBusy(true); setBad(''); try { await invite!.accept(); go(`/kid/${invite!.child.address}`); } catch (e) { setBad(explain(e)); setBusy(false); } };
   return (
     <main className="gate" id="main"><Logo />
+      {invite && <Avatar name={invite.child.name} face={invite.child.face} size={96} />}
       <h1 className="display-md">{invite ? `Hello, ${invite.child.name}.` : bad ? 'This did not work.' : 'We are opening your invitation.'}</h1>
       {invite && <p className="subtle">You can use your Pocket wallet on this phone. {invite.parent} has to approve it before you can pay for anything.</p>}
       <p className="small" role="status" data-bad={!!bad}>{bad}</p>

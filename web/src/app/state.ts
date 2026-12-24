@@ -6,7 +6,7 @@ export type Payee = { id: number; name: string; ok: boolean; address?: string };
 export type Goal = { id: number; name: string; target: number; saved: number; released: boolean };
 export type Chore = { id: number; childId: string; name: string; reward: number; status: 'open' | 'waiting' | 'paid' };
 export type Child = {
-  id: string; name: string; age: number; balance: number; limit: number; spent: number; spentDay: string; frozen: boolean;
+  id: string; name: string; age: number; face?: string; balance: number; limit: number; spent: number; spentDay: string; frozen: boolean;
   allowance: number; day: number; paidWeek: number; payees: Payee[]; goals: Goal[]; badges: string[]; streak: number; savedWeek: number;
   /** When the next allowance is due, in seconds. Only a family on Stellar has this. */
   nextPay?: number;
@@ -17,7 +17,7 @@ export type Request = { id: number; childId: string } & (
   | { kind: 'release'; goalId: number; amount: number; to: string; reason: string });
 export type Entry = { id: number; childId: string; kind: 'allowance' | 'chore' | 'pay' | 'save' | 'bonus' | 'note'; title: string; note: string; amount: number; at: string; tx?: string };
 export type Family = {
-  parent: string; vault: number; bonus: number; children: Child[]; chores: Chore[]; requests: Request[]; log: Entry[]; nextId: number;
+  parent: string; parentFace?: string; vault: number; bonus: number; children: Child[]; chores: Chore[]; requests: Request[]; log: Entry[]; nextId: number;
   toast: { id: number; text: string; bad?: boolean } | null;
   /** This is set when the family is on Stellar. `here` lists who can sign on this device, and `waiting` lists phones that a parent has not approved yet. */
   live?: { busy: string; demo: boolean; family: string; here: string[]; waiting: string[] };
@@ -75,8 +75,9 @@ export function sample(): Family {
 }
 
 export type Action =
-  | { type: 'create'; parent: string; name: string; age: number; allowance: number; day: number; limit: number } | { type: 'reset' } | { type: 'hush' } | { type: 'look' }
-  | { type: 'addChild'; name: string; age: number; allowance: number; day: number; limit: number }
+  | { type: 'create'; parent: string; parentFace?: string; face?: string; name: string; age: number; allowance: number; day: number; limit: number } | { type: 'reset' } | { type: 'hush' } | { type: 'look' }
+  | { type: 'face'; childId: string; face: string }
+  | { type: 'addChild'; face?: string; name: string; age: number; allowance: number; day: number; limit: number }
   | { type: 'fund'; amount: number } | { type: 'edit'; childId: string; patch: Partial<Pick<Child, 'limit' | 'frozen' | 'allowance' | 'day'>>; text: string }
   | { type: 'allowance'; childId: string } | { type: 'payee'; childId: string; name: string; address?: string } | { type: 'unpayee'; childId: string; id: number }
   | { type: 'post'; childId: string; name: string; reward: number } | { type: 'done'; id: number } | { type: 'grade'; id: number; ok: boolean }
@@ -98,9 +99,11 @@ export function reduce(s: Family, a: Action): Family {
   });
   switch (a.type) {
     case 'create':
-      return say(`${a.name}’s wallet is ready.`, { parent: a.parent, vault: 5000, requests: [], chores: [], log: [], children: [child('first', a.name, a.age, { allowance: a.allowance, day: a.day, limit: a.limit })] });
+      return say(`${a.name}’s wallet is ready.`, { parent: a.parent, parentFace: a.parentFace, vault: 5000, requests: [], chores: [], log: [], children: [child('first', a.name, a.age, { face: a.face, allowance: a.allowance, day: a.day, limit: a.limit })] });
+    case 'face':
+      return say(`${kid(a.childId).name} has a new character.`, { children: swap(kid(a.childId), { face: a.face }) });
     case 'addChild':
-      return say(`${a.name}’s wallet is ready.`, { children: [...s.children, child(`child-${id}`, a.name, a.age, { allowance: a.allowance, day: a.day, limit: a.limit })] });
+      return say(`${a.name}’s wallet is ready.`, { children: [...s.children, child(`child-${id}`, a.name, a.age, { face: a.face, allowance: a.allowance, day: a.day, limit: a.limit })] });
     case 'fund':
       return say(`${money(a.amount)} of test money was added.`, { vault: s.vault + a.amount });
     case 'edit':

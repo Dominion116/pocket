@@ -5,7 +5,9 @@ import { ask } from './server';
 type Bytes = Uint8Array<ArrayBuffer>;
 export type Note = {
   parent: string;
-  children: { address: string; name: string; age: number }[];
+  /** The character that somebody chose. */
+  parentFace?: string;
+  children: { address: string; name: string; age: number; face?: string }[];
   /** The names of the people and shops that somebody has paid or added. */
   names: Record<string, string>;
   requests: ({ id: number; child: string } & ({ kind: 'pay'; to: string; address: string; amount: number; reason: string } | { kind: 'release'; goal: number } | { kind: 'phone'; key: string }))[];

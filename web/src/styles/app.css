@@ -42,8 +42,6 @@
 .row--wrap { flex-wrap: wrap; } .row--wrap > div { flex: 1 1 150px; }
 @media (hover: hover) { .row--link:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .row__end { text-align: end; color: var(--color-ink-strong); } .row__end[data-in="true"] { color: var(--color-leaf-text); }
-.avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 600; color: var(--color-ink-strong); background: var(--art-sun); text-transform: uppercase; }
-.avatar[data-hue="1"] { background: var(--art-sky); } .avatar[data-hue="2"] { background: #7eecb4; } .avatar[data-hue="3"] { background: #ffb39c; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts--fill .btn { flex: 1 1 auto; }
 .form { display: grid; gap: 20px; } .form > .btn { justify-self: start; }
 .form fieldset { border: 0; padding: 0; min-width: 0; } .form legend { padding: 0; margin-block-end: 8px; font-size: 14px; font-weight: 500; color: var(--color-ink-strong); }
@@ -112,3 +110,10 @@
 @keyframes along { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
 .example { display: grid; gap: 6px; padding: 16px 18px; border-radius: 18px; border-inline-start: 6px solid; background: var(--color-surface-2); }
 .form > .setup { margin-inline: -12px; }
+.with-coin { display: flex; align-items: center; gap: 10px; }
+.chip .avatar { margin-inline-start: -8px; } .chip:has(.avatar) { display: inline-flex; align-items: center; gap: 8px; }
+.faces { border: 0; padding: 0; min-width: 0; } .faces legend { padding: 0; margin-block-end: 10px; font-size: 14px; color: var(--color-ink-strong); }
+.faces > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .card .faces > div { grid-template-columns: repeat(8, minmax(0, 72px)); } }
+.faces button { display: grid; place-items: center; min-height: 60px; border-radius: 18px; transition: scale 160ms var(--ease-out); } .faces button:active { scale: .94; }
+.faces button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--color-primary); }
