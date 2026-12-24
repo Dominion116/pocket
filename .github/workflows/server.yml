@@ -1,0 +1,17 @@
+name: Server
+on:
+  push: { branches: [main], paths: ["server/**", "web/src/app/**", "web/src/stellar/**", "web/package-lock.json", ".github/workflows/server.yml"] }
+  pull_request: { paths: ["server/**", "web/src/app/**", "web/src/stellar/**", "web/package-lock.json", ".github/workflows/server.yml"] }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # The server shares the lessons with the website, so the type check needs both sets of packages.
+      - run: npm ci --prefix ../web && npm ci
+      - run: npm test
+      - run: npm run build

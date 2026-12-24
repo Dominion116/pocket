@@ -5,6 +5,7 @@
 .docs__nav h2 { margin-block: 20px 4px; padding-inline: 12px; font-size: 13px; line-height: 20px; }
 .docs__nav li a { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 10px; font-size: 15px; line-height: 20px; color: var(--color-ink-subtle); }
 .docs__nav li a[aria-current] { background: var(--color-surface-2); color: var(--color-ink-strong); font-weight: 500; }
+@media (min-width: 1024px) { .docs__nav li a { min-height: 35px; } .docs__nav h2 { margin-block-start: 16px; } }
 @media (hover: hover) { .docs__nav li a:hover, .docs__toc a:hover { color: var(--color-ink-strong); } }
 .docs__toc { display: none; }
 .article { min-width: 0; max-width: 720px; padding-block: 40px 96px; }
