@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { lessons } from '../app/lessons';
+import { calm } from './art';
 import { Morph, Stage, useAuto, type Hand } from './motion';
 import { Button, Glyph, Icon, Range, Switch, type Accent, type IconName } from './ui';
 
@@ -42,7 +43,7 @@ export function StepsTile() {
   useAuto(ref, async (h) => { setStep(0); for (const n of [1, 2, 3]) { await h.wait(1000); setStep(n); } await h.wait(1800); });
   return (
     <div className="tile" ref={ref}>
-      <div className="bento__art"><button type="button" className="steps" aria-label="Move to the next step of the chore" onClick={() => setStep((n) => (n + 1) % 4)}><ul>{chore.map(([t, d], i) => <li key={t} data-on={step > i}><i><Icon name="check" size={12} stroke={3.5} /></i>{t}<small>{d}</small></li>)}</ul></button></div>
+      <div className="bento__art"><button type="button" className="steps" onClick={() => setStep((n) => (n + 1) % 4)}><ul>{chore.map(([t, d], i) => <li key={t} data-on={step > i}><i><Icon name="check" size={12} stroke={3.5} /></i>{t}<small>{d}</small></li>)}</ul><span className="sr-only">Move to the next step of the chore.</span></button></div>
       <div><h3 className="title-sm">Good work gets paid.</h3><p className="subtle">The reward leaves your wallet only after you approve the job.</p></div>
     </div>
   );
@@ -143,7 +144,7 @@ export function QuestionWall() {
   }, []);
   return (
     <div className="wall" ref={ref}>{[asked.slice(0, half), asked.slice(half)].map((row, r) => (
-      <div className="wall__row" key={r}>{[0, 1].map((copy) => <ul key={copy} aria-hidden={copy === 1}>{row.map((x) => <li key={x.q}><p><span className="glyph" style={{ background: x.color, color: 'var(--color-ink-strong)' }}><Icon name={x.icon} size={18} /></span>{x.title}</p><p>{x.q}</p></li>)}</ul>)}</div>))}
+      <div className="wall__row" key={r} {...(calm() ? { tabIndex: 0, role: 'group', 'aria-label': `Questions, row ${r + 1}` } : {})}>{[0, 1].map((copy) => <ul key={copy} aria-hidden={copy === 1}>{row.map((x) => <li key={x.q}><p><span className="glyph" style={{ background: x.color, color: 'var(--color-ink-strong)' }}><Icon name={x.icon} size={18} /></span>{x.title}</p><p>{x.q}</p></li>)}</ul>)}</div>))}
     </div>
   );
 }

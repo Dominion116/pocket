@@ -94,7 +94,7 @@ The deploy script makes a throwaway account, funds it with free test money and w
 | `hello` contract | [`CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75`](https://stellar.expert/explorer/testnet/contract/CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75) |
 | Demo dollar | [`CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD`](https://stellar.expert/explorer/testnet/contract/CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD) |
 | `faucet` contract | [`CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS`](https://stellar.expert/explorer/testnet/contract/CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS) |
-| `passkey_account` code | `ef81d95f5f75243fb81e93f2b3ff740bcce84f0a2240f7697f44366bea303b65` |
+| `passkey_account` code | `fd79d22c18640ea64194d24a7eb90f39a70e9afc02bf76fcffe1f67840a3ec0f` |
 | `pocket_account` code | `dbf03b3c79bc69e5d13ccdfbe01c1deefe919db4a815d58990a641e979d2f32a` |
 | `pocket_family` code | `8297928ad50e348a207c54f1b26458612915baf45e521074db47105b319f0ebb` |
 

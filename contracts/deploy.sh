@@ -43,6 +43,11 @@ passkey_account=$(upload passkey_account)
 pocket_account=$(upload pocket_account)
 pocket_family=$(upload pocket_family)
 
+# Stellar archives anything that is not renewed. These are shared by everybody, so they are kept for as long as possible.
+keep() { stellar contract extend "$@" --ledgers-to-extend 3110000 --durability persistent --source "$payer" "${network[@]}"; }
+for id in "$hello" "$dollar" "$faucet"; do keep --id "$id"; done
+for hash in "$passkey_account" "$pocket_account" "$pocket_family"; do keep --wasm-hash "$hash"; done
+
 cat > "$record" <<JSON
 {
   "network": "testnet",

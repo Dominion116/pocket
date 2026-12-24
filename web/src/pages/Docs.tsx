@@ -38,7 +38,7 @@ export function Docs() {
   return (
     <><Header /><div className="container docs">
       <details className="docs__nav" ref={nav}><summary>Browse the docs<Icon name="chevron" /></summary>
-        <div className="field"><label htmlFor="find">Find a page</label><input id="find" type="search" value={find} onChange={(e) => setFind(e.target.value)} /></div>
+        <div className="field" role="search"><label htmlFor="find">Find a page</label><input id="find" type="search" value={find} onChange={(e) => setFind(e.target.value)} /></div>
         <nav aria-label="Docs">{[...new Set(shown.map((d) => d.group))].map((g) => <Fragment key={g}><h2>{g}</h2><ul>{shown.filter((d) => d.group === g).map((d) => <li key={d.slug}><a href={docHref(d)} aria-current={d === doc ? 'page' : undefined}>{d.title}</a></li>)}</ul></Fragment>)}</nav>
         <p className="small subtle" role="status" style={{ padding: 12 }}>{shown.length ? '' : 'No page matches that. Try a shorter word.'}</p></details>
       <main className="article" id="main" tabIndex={-1}><header><p className="small subtle">{doc.group}</p><h1>{doc.title}</h1><p className="lede" style={{ margin: 0 }}>{doc.lede}</p></header>
