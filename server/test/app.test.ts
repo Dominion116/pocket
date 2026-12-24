@@ -21,9 +21,10 @@ async function make(answer: () => Promise<{ hash: string; value: unknown }> = as
   const pocket = new Pocket(fake);
   const kindOf = pocket.kindOf.bind(pocket);
   pocket.kindOf = async (a) => (a === FAMILY ? 'family' : a === WALLET ? 'wallet' : a === STRANGER ? undefined : kindOf(a));
-  const app = await buildApp(pocket, { origins: ['https://pocket.example'] });
-  const post = async (url: string, payload: object) => { const r = await app.inject({ method: 'POST', url, payload }); return { status: r.statusCode, body: r.json() }; };
-  return { app, sent, post };
+  const app = buildApp(pocket, { origins: ['https://pocket.example'] });
+  const ask = (path: string, init?: RequestInit, visitor = '1.1.1.1') => app(new Request(`http://localhost${path}`, init), visitor);
+  const post = async (path: string, body: unknown, visitor?: string) => { const r = await ask(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }, visitor); return { status: r.status, body: await r.json() as any }; };
+  return { ask, sent, post };
 }
 
 const func = (contract: string, name: string, args: xdr.ScVal[] = []) => {
@@ -97,25 +98,30 @@ test('hides unexpected problems and reports a busy network', async () => {
   assert.equal((await busy.post('/relay', { func: func(FAMILY, 'family'), auth: [] })).status, 503);
 });
 
-test('limits each visitor, and a visitor cannot pretend to be somebody else', async () => {
-  const { app } = await make();
-  const hit = (from: string) => app.inject({ method: 'POST', url: '/families', payload: {}, headers: { 'x-forwarded-for': from } });
-  for (let i = 0; i < 10; i += 1) assert.equal((await hit(`10.0.0.${i}, 1.1.1.1`)).statusCode, 400);
-  const last = await hit('10.0.0.99, 1.1.1.1');
-  assert.equal(last.statusCode, 429);
-  assert.equal(last.json().error, 'slow_down');
-  assert.equal((await hit('10.0.0.1, 2.2.2.2')).statusCode, 400);
+test('limits each visitor separately', async () => {
+  const { post } = await make();
+  for (let i = 0; i < 10; i += 1) assert.equal((await post('/families', {})).status, 400);
+  const last = await post('/families', {});
+  assert.deepEqual([last.status, last.body.error], [429, 'slow_down']);
+  assert.equal((await post('/families', {}, '2.2.2.2')).status, 400);
+  assert.equal((await post('/wallets', {})).status, 400); // Every address has its own limit.
+});
+
+test('refuses requests that it cannot read', async () => {
+  const { ask, post } = await make();
+  for (const bad of ['', '{', 'null', '[]', '"text"']) assert.equal((await post('/families', bad)).status, 400);
+  assert.equal((await post('/relay', 'a'.repeat(70_000))).status, 413);
+  for (const path of ['/nothing', '/families', '/constructor']) assert.equal((await ask(path)).status, 404);
 });
 
 test('answers only the sites that are allowed, and reports its health', async () => {
-  const { app } = await make();
-  const from = (origin: string) => app.inject({ url: '/health', headers: { origin } });
-  assert.equal((await from('https://pocket.example')).headers['access-control-allow-origin'], 'https://pocket.example');
-  assert.equal((await from('https://other.example')).headers['access-control-allow-origin'], undefined);
-  assert.deepEqual((await from('https://pocket.example')).json(), { ok: true, sponsor: network.sponsor.publicKey(), xlm: 50, low: true });
-  assert.equal((await app.inject('/nothing')).statusCode, 404);
+  const { ask } = await make();
+  const allowed = async (origin: string, method = 'GET') => (await ask('/health', { method, headers: { origin } })).headers.get('access-control-allow-origin');
+  assert.equal(await allowed('https://pocket.example'), 'https://pocket.example');
+  assert.equal(await allowed('https://pocket.example', 'OPTIONS'), 'https://pocket.example');
+  assert.equal(await allowed('https://other.example'), null);
+  assert.deepEqual(await (await ask('/health')).json(), { ok: true, sponsor: network.sponsor.publicKey(), xlm: 50, low: true });
 });
-
 
 test('a pretend passkey signs the way that the contracts expect', async () => {
   const made = await pretendPasskey();
