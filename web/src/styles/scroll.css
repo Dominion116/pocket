@@ -1,0 +1,114 @@
+/*
+ * Motion that follows the scroll position on the landing page. Each section moves in its own way.
+ * The browser runs all of it without a script. Where a browser cannot, or where a visitor prefers less motion or has
+ * paused the animations, the page simply shows the finished layout.
+ */
+#safety { position: relative; isolation: isolate; }
+#safety::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #eef6ff; }
+#safety .split__who { color: var(--color-on-info); }
+#safety + .section { padding-block-start: var(--section); }
+
+/* The facts are a deck. Every card waits under the header, and the next one slides over it. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .facts dl { gap: 26svh; }
+  .facts dl > div { position: sticky; top: calc(var(--header-h) + 20px + var(--n) * 12px); min-height: 40svh; box-shadow: 0 -1px 0 rgb(25 28 33 / .06), 0 18px 40px -24px rgb(25 28 33 / .3); transform-origin: 50% 0; }
+}
+
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="paused"]) {
+      /* Leaving the opening: the characters step aside and the words sink back. */
+      .hero { view-timeline: --hero block; }
+      .hero__copy, .hero__side { animation: hero-copy linear both; animation-timeline: --hero; animation-range: exit 0% exit 90%; }
+      .hero__side--l { animation-name: hero-left; } .hero__side--r { animation-name: hero-right; }
+
+      /* The rules: five tiles are dealt from one stack. */
+      .bento { view-timeline: --bento block; }
+      .bento > .tile { animation: deal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; --r: -3deg; --x: -28px; --y: 48px; }
+      .bento > .tile:nth-child(even) { --r: 3deg; --x: 28px; }
+
+      /* The demo: the outer phones fan out from behind the middle one. */
+      .demo { view-timeline: --fan block; }
+      .demo > li { animation: deal linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; transform-origin: 50% 100%; --r: -4deg; --x: 0px; --y: 40px; }
+      .demo > li:nth-child(even) { --r: 4deg; }
+
+      /* The facts: each card straightens as it lands, and then shrinks a little under the ones that follow. */
+      .facts { timeline-scope: --facts; }
+      .facts dl { view-timeline: --facts block; }
+      .facts__bar { height: 3px; margin-block-start: 16px; border-radius: 3px; background: var(--color-hairline); overflow: hidden; }
+      .facts__bar i { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); transform-origin: 0 50%; animation: fill linear both; animation-timeline: --facts; animation-range: cover 14% cover 89%; }
+
+      /* The split sections: the words brighten one by one, and then the ticks land. */
+      .split__copy { view-timeline: --copy block; }
+      .words span { display: inline-block; animation: brighten linear both; animation-timeline: --copy; animation-range: entry calc(10% + var(--w) * 45%) entry calc(35% + var(--w) * 45%); }
+      .checks li { animation: tick-row linear both; animation-timeline: --copy; animation-range: entry calc(55% + var(--n) * 12%) entry calc(75% + var(--n) * 12%); }
+      .checks li svg { animation: tick linear both; animation-timeline: --copy; animation-range: entry calc(62% + var(--n) * 12%) entry calc(76% + var(--n) * 12%); }
+
+      /* Chores: the phone climbs out of the tile, like something out of a pocket. */
+      #chores .tile, #lessons .tile, #activity .tile { view-timeline: --tile block; }
+      #chores .phone { transform-origin: 50% 100%; animation: climb linear both; animation-timeline: --tile; animation-range: entry 10% cover 45%; }
+      /* Lessons: the tile opens like the cover of a book. */
+      #lessons .tile { transform-origin: 100% 50%; animation: cover linear both; animation-timeline: --tile; animation-range: entry 0% cover 42%; }
+      /* Activity: the tile unfolds from a small slip of paper. */
+      #activity .tile { animation: unfold linear both; animation-timeline: --tile; animation-range: entry 0% cover 42%; }
+      #activity .phone { animation: settle linear both; animation-timeline: --tile; animation-range: entry 0% cover 45%; }
+
+      /* Safety: a blue panel opens until it fills the screen. */
+      #safety { view-timeline: --safety block; }
+      #safety::before { animation: open linear both; animation-timeline: --safety; animation-range: entry 0% entry 75%; }
+      #safety .rest { animation: grow linear both; animation-timeline: --safety; animation-range: entry 10% entry 85%; }
+
+      /* Small habits: each tile tips up like a page, and a line counts the way through. */
+      #allowance .details { timeline-scope: --list; }
+      #allowance .details__list { view-timeline: --list block; }
+      #allowance .details__list .tile { transform-origin: 50% 100%; animation: tip linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+      #allowance .details__head::after { content: ""; height: 3px; margin-block-start: 8px; border-radius: 3px; background: var(--color-primary); transform-origin: 0 50%; animation: fill linear both; animation-timeline: --list; animation-range: cover 15% cover 85%; }
+
+      /* The questions swing level, and the garden grows from the ground. */
+      .asked { view-timeline: --asked block; }
+      .asked .wall { animation: level linear both; animation-timeline: --asked; animation-range: entry 10% cover 50%; }
+      .closing { view-timeline: --closing block; }
+      .closing .scene { transform-origin: 50% 100%; animation: grow linear both; animation-timeline: --closing; animation-range: entry 0% entry 95%; }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 860px) { :root:not([data-motion="paused"]) .facts__bar { display: block; } }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+    :root:not([data-motion="paused"]) {
+      .bento > .tile { animation-timeline: --bento; animation-range: entry 10% entry 80%; }
+      .bento > :nth-child(1) { --x: calc(100% + 16px); --y: 0px; --r: -7deg; }
+      .bento > :nth-child(2) { --x: 0px; --y: calc(50% + 8px); --r: 5deg; }
+      .bento > :nth-child(3) { --x: calc(-100% - 16px); --y: calc(50% + 8px); --r: 10deg; }
+      .bento > :nth-child(4) { --x: 0px; --y: calc(-50% - 8px); --r: -4deg; }
+      .bento > :nth-child(5) { --x: calc(-100% - 16px); --y: calc(-50% - 8px); --r: 2deg; }
+      .demo > li { position: relative; animation-timeline: --fan; animation-range: entry 10% entry 95%; }
+      .demo > :nth-child(1) { --x: calc(88% + 16px); --y: 24px; --r: -14deg; }
+      .demo > :nth-child(2) { z-index: 1; --x: 0px; --y: 72px; --r: 0deg; }
+      .demo > :nth-child(3) { --x: calc(-88% - 16px); --y: 24px; --r: 14deg; }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 600px) {
+    :root:not([data-motion="paused"]) .facts dl > div {
+      animation: land 1ms linear both, tuck 1ms linear both; animation-timeline: --facts;
+      animation-range: cover calc(4% + var(--n) * 14%) cover calc(18% + var(--n) * 14%), cover calc(20% + var(--n) * 14%) cover 89%;
+    }
+  }
+}
+
+@keyframes hero-copy { to { opacity: 0; transform: translateY(90px) scale(.9); } }
+@keyframes hero-left { to { transform: translate(-36%, 40px) rotate(-10deg); } }
+@keyframes hero-right { to { transform: translate(36%, 40px) rotate(10deg); } }
+@keyframes deal { from { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.9); } }
+@keyframes land { from { rotate: 4deg; } }
+@keyframes tuck { to { scale: calc(1 - (5 - var(--n)) * .03); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes brighten { from { opacity: .55; transform: translateY(.22em); } }
+@keyframes tick-row { from { opacity: .3; transform: translateX(20px); } }
+@keyframes tick { from { transform: scale(0) rotate(-60deg); } 70% { transform: scale(1.35) rotate(8deg); } }
+@keyframes climb { from { transform: translateY(62%) rotate(-9deg); } }
+@keyframes cover { from { transform: perspective(1100px) rotateY(-42deg) scale(.88); } }
+@keyframes unfold { from { clip-path: inset(34% 26% round 28px); } to { clip-path: inset(0 round var(--radius-2xl)); } }
+@keyframes settle { from { transform: scale(1.3); } }
+@keyframes open { from { clip-path: inset(14% 22% round 64px); } to { clip-path: inset(0 round 0px); } }
+@keyframes grow { from { transform: scale(.62) rotate(-5deg); } }
+@keyframes tip { from { transform: perspective(900px) rotateX(-32deg) scale(.9); } }
+@keyframes level { from { transform: rotate(-5deg) scale(1.12); } }
