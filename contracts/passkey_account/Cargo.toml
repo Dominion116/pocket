@@ -10,7 +10,8 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+webauthn = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-p256 = { version = "0.13.2", default-features = false, features = ["ecdsa"] }
+webauthn = { workspace = true, features = ["testutils"] }

@@ -1185,8 +1185,8 @@ dependencies = [
 name = "passkey-account"
 version = "0.1.0"
 dependencies = [
- "p256",
  "soroban-sdk",
+ "webauthn",
 ]
 
 [[package]]
@@ -1209,6 +1209,14 @@ checksum = "f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7"
 dependencies = [
  "der",
  "spki",
+]
+
+[[package]]
+name = "pocket-account"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "webauthn",
 ]
 
 [[package]]
@@ -2019,6 +2027,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5a015fe95f3504a94bb1462c717aae75253e39b9dd6c3fb1062c934535c64aa"
 dependencies = [
  "indexmap-nostd",
+]
+
+[[package]]
+name = "webauthn"
+version = "0.1.0"
+dependencies = [
+ "p256",
+ "soroban-sdk",
+ "webauthn",
 ]
 
 [[package]]

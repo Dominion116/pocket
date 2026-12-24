@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The family contracts and the server are not built yet, so please do not use Pocket with real money.
+> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet contract is built and tested on the test network. The family contract and the server are not built yet, so please do not use Pocket with real money.
 
 ## Features
 
@@ -69,9 +69,17 @@ The deploy script makes a throwaway account, funds it with free test money and w
 | On testnet | Address or hash |
 | --- | --- |
 | `hello` contract | [`CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75`](https://stellar.expert/explorer/testnet/contract/CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75) |
-| `passkey_account` code | `d05a34d5c7cd075fb8b21e000699659e6cab363b1cf360087c5bf593b7da0ae2` |
+| `passkey_account` code | `ef81d95f5f75243fb81e93f2b3ff740bcce84f0a2240f7697f44366bea303b65` |
+| `pocket_account` code | `dbf03b3c79bc69e5d13ccdfbe01c1deefe919db4a815d58990a641e979d2f32a` |
 
-Each person who uses the passkey test gets their own copy of `passkey_account`.
+Each person who uses the passkey test gets their own copy of `passkey_account`, and each child will get their own copy of `pocket_account`.
+
+To check the wallet's rules on the test network with free test money, run this:
+
+```bash
+cd web
+node scripts/try-wallet.mjs
+```
 
 ## Project structure
 
@@ -80,10 +88,13 @@ PRD.md                  The product requirements
 .devcontainer/          The setup for a GitHub Codespace
 contracts/
   hello/                A small contract that needs approval, used for testing
-  passkey_account/      An account that one passkey controls
+  passkey_account/      An account that one passkey controls, used for testing
+  pocket_account/       A child's wallet, with limits, approved payees and freezing
+  webauthn/             The passkey check that both accounts share
   deploy.sh             Builds the contracts and puts them on testnet
 web/
   scripts/pages.mjs     Lists every page and writes its HTML file
+  scripts/try-wallet.mjs  Checks the wallet's rules on the test network
   src/app/              The parent and child app, with its rules in state.ts
   src/components/       Shared controls, navigation and illustrations
   src/docs-content.tsx  The text of the docs
@@ -107,6 +118,8 @@ npx wrangler pages deploy dist --project-name pocket --branch main
 
 Set `SITE_URL` before you build if you host the site at another address, so that links and sharing images point to the right place.
 
-## How it will work on Stellar
+## How it works on Stellar
 
-Two Soroban contracts are planned. `pocket_account` will be each child’s wallet and will check the limits itself. It will build on the signature check in `passkey_account`. `pocket_family` will handle allowance, chores, goals and lessons. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+`pocket_account` is a child's wallet, and the network runs its rules before any money moves. The child can pay approved people within a daily limit, and the parent's passkey can approve anything else. The [contract docs](https://pocket-c9a.pages.dev/docs/pocket-account/) list every function and error.
+
+`pocket_family` is planned next. It will handle allowance, chores, goals and lessons. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).

@@ -1,0 +1,20 @@
+[package]
+name = "webauthn"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[features]
+# This adds a pretend passkey that signs like a real device. Only tests use it.
+testutils = ["dep:p256"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdsa"], optional = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+webauthn = { path = ".", features = ["testutils"] }
