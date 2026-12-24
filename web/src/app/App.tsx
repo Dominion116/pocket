@@ -79,7 +79,7 @@ function Toast() {
   const id = s.toast?.id;
   const [hold, setHold] = useState(false);
   useEffect(() => { if (!id || hold) return; const t = setTimeout(() => send({ type: 'hush' }), 6000); return () => clearTimeout(t); }, [id, hold]);
-  return <div className="toast-area" role="status">{s.live?.busy && <div className="toast"><span className="spin" aria-hidden="true" /><span>{s.live.busy}</span></div>}{s.toast && <div className="toast" key={id} data-bad={s.toast.bad} onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}><span>{s.toast.text}</span><button type="button" aria-label="Close this message" onClick={() => send({ type: 'hush' })}><Icon name="close" size={16} /></button></div>}</div>;
+  return <div className="toast-area" role="status">{s.live?.busy && <div className="toast"><span className="spin" aria-hidden="true" /><span>{s.live.busy}</span></div>}{s.toast && !s.live?.busy && <div className="toast" key={id} data-bad={s.toast.bad} onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}><span>{s.toast.text}</span><button type="button" aria-label="Close this message" onClick={() => send({ type: 'hush' })}><Icon name="close" size={16} /></button></div>}</div>;
 }
 
 function Shell({ route }: { route: string }) {
@@ -95,7 +95,7 @@ function Shell({ route }: { route: string }) {
   const nav: [string, string, IconName][] = isParent
     ? [['', 'Home', 'home'], ['requests', 'Requests', 'lock'], ['chores', 'Chores', 'list'], ['activity', 'Activity', 'send']]
     : [['', 'Home', 'home'], ['pay', 'Pay', 'send'], ['goals', 'Goals', 'flag'], ['chores', 'Chores', 'list'], ['lessons', 'Lessons', 'book']];
-  const here = path[0] === 'child' || path[0] === 'allowance' ? '' : path[0] ?? '';
+  const here = path[0] === 'child' || path[0] === 'allowance' || path[0] === 'add' ? '' : path[0] ?? '';
   const who = isParent ? s.parent : kid!.name;
   return (
     <div className="app">

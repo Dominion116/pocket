@@ -58,7 +58,7 @@
 .empty { display: grid; justify-items: center; gap: 4px; padding-block: 16px; text-align: center; } .empty svg.scene { width: 120px; height: 124px; margin-block-end: 12px; }
 .medal { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; color: var(--color-ink-strong); margin-block-end: 12px; }
 .badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 16px 8px; }
-.badges li { display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 17px; }
+.badges li { display: grid; align-content: start; justify-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 17px; }
 .badges li > span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--color-surface-2); color: var(--color-ink-strong); } .badges li[data-got="false"] > span { color: var(--color-ink-subtle); }
 .answers { display: grid; gap: 8px; }
 .answers button { min-height: 52px; padding: 12px 16px; border-radius: 16px; background: var(--color-surface-2); text-align: start; font-weight: 500; color: var(--color-ink-strong); }
@@ -109,3 +109,5 @@
 @media (prefers-reduced-motion: no-preference) { .toast .spin { animation: turn 800ms linear infinite; } .working i { animation: along 1.6s ease-in-out infinite alternate; } }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes along { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+.example { display: grid; gap: 6px; padding: 16px 18px; border-radius: 18px; border-inline-start: 6px solid; background: var(--color-surface-2); }
+.form > .setup { margin-inline: -12px; }

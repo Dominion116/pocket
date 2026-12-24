@@ -64,6 +64,9 @@ function reason(events: xdr.DiagnosticEvent[]) {
   return new Refused('The network refused this call.');
 }
 
+/** The public key that controls a parent’s address. */
+export const keyOf = async (parent: string) => new Uint8Array((await network.queryContract<Uint8Array>(parent, 'signer')).result);
+
 type Raw = {
   family: { pot: bigint; children: string[]; lessons: { bonus: bigint }[] };
   child: { allowance: { amount: bigint; next_at: bigint }; goals: { id: number; name: string; target: bigint; saved: bigint; released: boolean }[]; badges: number[]; streak: number };
@@ -89,7 +92,7 @@ export async function readFamily(family: string, wallets: string[]) {
     }),
   ]);
   return {
-    pot: toCents(about.pot), bonus: toCents(about.lessons[0]?.bonus ?? 0n), children,
+    members: about.children, pot: toCents(about.pot), bonus: toCents(about.lessons[0]?.bonus ?? 0n), children,
     chores: chores.map((c) => ({ id: c.id, child: c.child, name: asText(c.name), reward: toCents(c.reward), submitted: c.submitted })),
   };
 }
@@ -101,7 +104,8 @@ const topic = (v: xdr.ScVal) => v.toXdr('base64');
 export async function readEvents(family: string, wallets: string[], from: number, cursor?: string): Promise<{ events: Happened[]; cursor: string }> {
   const filters: rpc.Api.EventFilter[] = [
     { type: 'contract', contractIds: [family] },
-    ...wallets.slice(0, 4).map((w) => ({ type: 'contract' as const, contractIds: [DOLLAR], topics: [[topic(nativeToScVal('transfer', { type: 'symbol' })), topic(address(w)), '*', '*']] })),
+    // One filter can watch up to five wallets, and a family has at most eight.
+    ...[wallets.slice(0, 5), wallets.slice(5, 10)].filter((some) => some.length).map((some) => ({ type: 'contract' as const, contractIds: [DOLLAR], topics: some.map((w) => [topic(nativeToScVal('transfer', { type: 'symbol' })), topic(address(w)), '*', '*']) })),
   ];
   const first = async () => ({ startLedger: Math.max(from, (await network.getHealth()).oldestLedger + 20), filters, limit: 200 });
   const events: Happened[] = [];

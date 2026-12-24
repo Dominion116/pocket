@@ -1,9 +1,42 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon, Range, Switch } from '../components/ui';
 import { days, leftToday, money, parseMoney, spentToday, thisWeek, useFamily, type Child } from './state';
 import { isAddress } from '../stellar/address';
 import { useSaved } from './session';
-import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, Screen, Sheet, Text } from './shared';
+import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, go, Screen, Sheet, Text } from './shared';
+
+const MOST_CHILDREN = 8;
+const ChildSteps = lazy(() => import('./begin').then((m) => ({ default: m.ChildSteps })));
+
+function AddChild() {
+  const [s, send] = useFamily();
+  const [f, setF] = useState({ name: '', age: 10, allowance: '5', day: 4, limit: 5 });
+  const [bad, setBad] = useState<{ name?: string; allowance?: string }>({});
+  const [ready, setReady] = useState(false);
+  const put = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
+  const details = { name: f.name.trim(), age: f.age, allowance: parseMoney(f.allowance), day: f.day, limit: f.limit * 100 };
+  const taken = s.children.some((c) => c.name.toLowerCase() === details.name.toLowerCase());
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const errs = { name: !details.name ? 'Enter a first name or a nickname.' : taken && !ready ? 'Somebody in your family already has this name.' : undefined, allowance: details.allowance ? undefined : 'Enter an amount above zero, such as 5.' };
+    setBad(errs);
+    if (errs.name || errs.allowance) { focusBad(e.currentTarget); return; }
+    if (s.live) return setReady(true);
+    if (await send({ type: 'addChild', ...details })) go('/parent');
+  };
+  return (
+    <Screen title={ready ? `Set up ${details.name}’s wallet` : 'Add a child'} lede={ready ? 'Each step finishes before the next one begins.' : 'Choose the first rules. You can change them later.'} back={['#/parent', 'Back to your family']}>
+      <Card>{ready ? <div className="form"><Suspense fallback={<p className="subtle">This is loading.</p>}><ChildSteps details={details} onDone={() => { void send({ type: 'look' }).then(() => go('/parent')); }} /></Suspense></div> : (
+        <form className="form" onSubmit={submit} noValidate>
+          <Text label="Your child’s name" note={s.live ? 'A nickname is fine. It is never written on Stellar.' : undefined} value={f.name} error={bad.name} maxLength={24} onChange={(e) => { put({ name: e.target.value }); setBad({ ...bad, name: undefined }); }} />
+          <div className="field"><label>Age</label><p className="title-lg">{f.age} years old</p><Range label="Age" min={8} max={16} value={f.age} onChange={(age) => put({ age })} text={`${f.age} years old`} /></div>
+          <Text label="Weekly allowance in dollars" inputMode="decimal" value={f.allowance} error={bad.allowance} onChange={(e) => { put({ allowance: e.target.value }); setBad({ ...bad, allowance: undefined }); }} />
+          <fieldset><legend>It arrives on</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === f.day} onClick={() => put({ day: i })}>{d}</button>)}</div></fieldset>
+          <div className="field"><label>Daily limit</label><p className="title-lg tnum">${f.limit}</p><Range label="Daily limit" min={1} max={50} value={f.limit} onChange={(limit) => put({ limit })} text={`${f.limit} dollars`} /></div>
+          <Button type="submit">{s.live ? 'Continue' : 'Add this child'}</Button></form>)}</Card>
+    </Screen>
+  );
+}
 
 function Home() {
   const [s, send] = useFamily();
@@ -12,7 +45,7 @@ function Home() {
     <Screen title={`Hello, ${s.parent}.`} lede={waiting ? `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your answer.` : 'Nothing needs your answer right now.'}>
       <div className="hero-card"><div><p>The family pot holds</p><p className="big tnum">{money(s.vault)}</p><p>Allowances and rewards are paid from this money.</p></div><Button small tone="quiet" onClick={() => send({ type: 'fund', amount: 2000 })}>Add $20 of test money</Button></div>
       {waiting > 0 && <ButtonLink href="#/parent/requests" className="wide">See what needs an answer</ButtonLink>}
-      <Card title="Your children"><ul className="list">{s.children.map((c) => (
+      <Card title="Your children" action={s.children.length < MOST_CHILDREN && <a className="textlink" href="#/parent/add">Add a child</a>}><ul className="list">{s.children.map((c) => (
         <li key={c.id}><a className="row row--link" href={`#/parent/child/${c.id}`}><Avatar name={c.name} /><div><b>{c.name}</b><small>{money(leftToday(c))} is left to spend today.</small></div>{c.frozen && <Badge tone="blue">Frozen</Badge>}<span className="amount">{money(c.balance)}</span><Icon name="arrow" size={16} /></a></li>))}</ul></Card>
       <Card title="Recent activity" action={<a className="textlink" href="#/parent/activity">See all activity</a>}>
         {s.log.length ? <ul className="list">{s.log.slice(0, 4).map((e) => <EntryRow e={e} key={e.id} />)}</ul> : <Empty title="Nothing has happened yet.">Payments and rewards will appear here.</Empty>}</Card>
@@ -150,6 +183,7 @@ export default function Parent({ path }: { path: string[] }) {
   switch (path[0]) {
     case 'child': return <ChildDetail c={c} key={c.id} />;
     case 'allowance': return <Allowance c={c} key={c.id} />;
+    case 'add': return <AddChild />;
     case 'chores': return <Chores />;
     case 'requests': return <Requests />;
     case 'activity': return <Activity />;
