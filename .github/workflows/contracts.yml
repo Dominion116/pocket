@@ -1,0 +1,14 @@
+name: Contracts
+on:
+  push: { branches: [main], paths: ["contracts/**", ".github/workflows/contracts.yml"] }
+  pull_request: { paths: ["contracts/**", ".github/workflows/contracts.yml"] }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: contracts } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32v1-none
+      - run: cargo test --locked
+      - run: cargo build --locked --release --target wasm32v1-none
