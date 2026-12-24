@@ -148,6 +148,21 @@ function Closing() {
   );
 }
 
+/** On small screens this bar keeps the main action in reach. It hides while the opening, the closing or the footer is on screen, because they have their own links. */
+function StickyCta() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      setShow(seen.size === 0);
+    });
+    document.querySelectorAll('.hero, .closing, .footer').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return <div className="sticky-cta" data-show={show}><ButtonLink href="/app/#/start">Create a family</ButtonLink></div>;
+}
+
 export function Landing() {
   useEffect(() => {
     const jump = () => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); };
@@ -193,6 +208,7 @@ export function Landing() {
         <Closing />
       </main>
       <Footer />
+      <StickyCta />
       <PauseButton />
     </>
   );

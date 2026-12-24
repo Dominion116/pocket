@@ -1,4 +1,5 @@
 // This script writes one HTML file for each page, so that every address has its own title and preview text.
+// It also writes robots.txt and sitemap.xml from the same list.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,11 +13,11 @@ const docs = [...docSource.matchAll(/slug: '([^']*)', group: '[^']*', title: '([
 
 export const pages = [
   { file: 'index.html', entry: 'main', title: 'Pocket is a first wallet for children', text: 'Pocket is a wallet for children that a parent helps to control. Children earn, save and spend, and parents set the limits.' },
-  { file: 'app/index.html', entry: 'app', title: 'Open the app | Pocket', text: 'Try Pocket in your browser with a sample family and test money.' },
+  { file: 'app/index.html', entry: 'app', title: 'Open the app | Pocket', text: 'Try Pocket in your browser with a sample family and test money. You can be the parent or the child, and you do not need an account.' },
   { file: 'design-system/index.html', entry: 'system', title: 'The Pocket design system', text: 'This page documents the colours, type, components, illustrations and motion that Pocket is built from.' },
-  { file: 'privacy/index.html', entry: 'legal', title: 'Privacy policy | Pocket', text: 'This page explains what Pocket stores and what it does not collect.' },
-  { file: 'terms/index.html', entry: 'legal', title: 'Terms of service | Pocket', text: 'These terms explain what you can expect from the Pocket preview.' },
-  { file: '404.html', entry: 'notfound', title: 'This page is missing | Pocket', text: 'The page you asked for could not be found.', hidden: true },
+  { file: 'privacy/index.html', entry: 'legal', title: 'Privacy policy | Pocket', text: 'This page explains what the Pocket preview stores in your browser, what it does not collect, and how you can delete it.' },
+  { file: 'terms/index.html', entry: 'legal', title: 'Terms of service | Pocket', text: 'These terms explain what you can expect from the Pocket preview, which uses test money that has no value.' },
+  { file: '404.html', entry: 'notfound', title: 'This page is missing | Pocket', text: 'The page you asked for could not be found. You can go back to the Pocket home page from here.', hidden: true },
   { file: 'og/index.html', entry: 'og', title: 'Open Graph image | Pocket', text: 'This page is the source of the sharing image.', hidden: true },
   ...docs,
 ];
@@ -42,7 +43,10 @@ ${p.hidden ? '    <meta name="robots" content="noindex" />' : `    <link rel="ca
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Pip the pocket walks beside the words: Give your child their first wallet." />
     <meta name="twitter:card" content="summary_large_image" />`}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <style>
       .boot { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; font: 500 16px/24px system-ui, sans-serif; color: #6b6b6b; }
       @media (prefers-reduced-motion: no-preference) {
@@ -66,3 +70,15 @@ for (const p of pages) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, html(p));
 }
+
+const open = pages.filter((p) => !p.hidden).map((p) => `  <url><loc>${site}/${p.file.replace(/index\.html$/, '')}</loc></url>`);
+writeFileSync(resolve(root, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${open.join('\n')}
+</urlset>
+`);
+writeFileSync(resolve(root, 'public/robots.txt'), `User-agent: *
+Allow: /
+
+Sitemap: ${site}/sitemap.xml
+`);

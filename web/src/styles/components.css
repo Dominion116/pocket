@@ -86,7 +86,9 @@
 .field label { font-size: 14px; font-weight: 500; color: var(--color-ink-strong); }
 .field input { width: 100%; min-height: 48px; padding-inline: 14px; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); background: #fff; font-size: 16px; }
 .field p { font-size: 13px; line-height: 18px; color: var(--color-ink-subtle); }
-.field[data-invalid] p { color: var(--color-ember-text); }
+.field[data-invalid] p { display: flex; gap: 6px; color: var(--color-ember-text); }
+.field[data-invalid] p::before { content: "!"; flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-block-start: 1px; border-radius: 50%; background: var(--color-ember-text); color: #fff; font-size: 11px; line-height: 1; font-weight: 700; }
+.field[data-invalid] input { border-color: var(--color-ember-text); box-shadow: 0 0 0 1px var(--color-ember-text); }
 
 .badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; line-height: 16px; font-weight: 500; background: var(--color-surface-2); color: var(--color-ink); }
 .badge--leaf { background: var(--color-success-fill); color: #0a6538; }
