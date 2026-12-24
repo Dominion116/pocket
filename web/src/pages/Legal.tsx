@@ -9,6 +9,7 @@ const pages: Record<'privacy' | 'terms', { title: string; lede: string; parts: P
     ['What our host can see', ['The site is delivered by Cloudflare. Like any web host, Cloudflare processes technical details such as your IP address and browser type in order to send you a page and protect the service.', 'Cloudflare explains how it handles this information in its own privacy policy.']],
     ['Children', ['Pocket is designed for families, so we take extra care with information about children. A parent or guardian should open the preview and set it up.', 'Please use a nickname for your child in the preview. You do not need to enter a real name.']],
     ['How to delete your information', ['You can remove everything the preview has saved by clearing the data for this site in your browser settings. The “Reset the preview” button also replaces your family with the sample one.']],
+    ['The passkey test page', ['The page that tests passkeys creates an account on the public Stellar test network. The account address, its public key and the calls you approve are recorded there, and we cannot remove them.', 'Your browser saves the account address and the ID of the passkey, and you can delete both with the button on that page. Your fingerprint or face never leaves your device. The page connects to services run by the Stellar Development Foundation, which receive your IP address.']],
     ['What will change later', ['The finished wallet will record payments on the Stellar network, and those records will be public and permanent. It will also use passkeys, which keep your fingerprint or face on your own device.', 'We will update this page before any of that begins.']],
     ['Changes to this policy', ['If this policy changes, we will post the new version here and change the date at the top.']],
   ] },
@@ -26,6 +27,6 @@ const pages: Record<'privacy' | 'terms', { title: string; lede: string; parts: P
 };
 export function Legal() {
   const page = pages[location.pathname.startsWith('/terms') ? 'terms' : 'privacy'];
-  return <><Header /><main className="container" id="main" tabIndex={-1}><article className="article legal"><header><p className="small subtle">This page was last updated on December 23, 2026.</p><h1>{page.title}</h1><p className="lede" style={{ margin: 0 }}>{page.lede}</p></header>
+  return <><Header /><main className="container" id="main" tabIndex={-1}><article className="article legal"><header><p className="small subtle">This page was last updated on December 24, 2026.</p><h1>{page.title}</h1><p className="lede" style={{ margin: 0 }}>{page.lede}</p></header>
     {page.parts.map(([t, ps, list]) => <section key={t}><h2>{t}</h2>{ps.map((p) => <p key={p}>{p}</p>)}{list && <ul>{list.map((l) => <li key={l}>{l}</li>)}</ul>}</section>)}</article></main><Footer /></>;
 }
