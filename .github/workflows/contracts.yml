@@ -1,0 +1,14 @@
+name: Contracts
+on:
+  push: { branches: [main], paths: ["contracts/**", ".devcontainer/**", ".github/workflows/contracts.yml"] }
+  pull_request: { paths: ["contracts/**", ".devcontainer/**", ".github/workflows/contracts.yml"] }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: contracts } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable && bash ../.devcontainer/setup.sh
+      - run: cargo test --locked
+      - run: stellar contract build --locked
