@@ -56,7 +56,7 @@ export function Item({ x = 0, y = 0, s = 1, r = 0, d = 10, delay = 0, still, chi
     <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
       <g className="drift" style={{ '--d': d, '--delay': `${-delay}s` } as CSSProperties}>
         <g className="poke" onPointerDown={(e: PointerEvent<SVGGElement>) => hop(e.currentTarget)}>
-          <g className={still ? undefined : 'float'}>{children}</g>
+          <g className="pop" style={{ '--pop': `${(0.15 + ((x * 3 + (620 - y) * 5) % 620) / 900).toFixed(2)}s` } as CSSProperties}><g className={still ? undefined : 'float'}>{children}</g></g>
         </g>
       </g>
     </g>
@@ -157,7 +157,8 @@ export function HeroLeft() {
       <circle cx="270" cy="110" r="90" fill="var(--art-sand)" /><circle cx="250" cy="390" r="96" fill="var(--art-sand)" /><circle cx="40" cy="500" r="90" fill="var(--art-sand)" />
       <Item x={160} y={270} s={1.18} r={-4} d={8}><Pip /></Item>
       <Item x={300} y={66} d={18} delay={1}><Coin r={36} /></Item>
-      <Item x={378} y={120} d={-14} delay={2}><Plane /></Item>
+      <Item x={378} y={120} d={-14} delay={2}><g className="dart"><Plane /></g></Item>
+      <path className="doodle" pathLength={1} d="M214 40q26-34 44-8t-16 30-18-22 34-26" fill="none" stroke="var(--art-leaf)" strokeWidth="9" strokeLinecap="round" />
       <Item x={350} y={214} r={10} s={1.05} d={22} delay={3}><Heart /></Item>
       <Item x={362} y={330} r={-8} d={-16} delay={1.5}><Tile><Calendar /></Tile></Item>
       <Item x={300} y={150} s={0.6} d={12} delay={2.5}><Star /></Item>
@@ -181,6 +182,7 @@ export function HeroRight() {
       <Item x={222} y={74} r={-8} d={20} delay={3}><Tile><g transform="scale(.8)"><Book /></g></Tile></Item>
       <Item x={222} y={290} d={-18} delay={1.5}><Coin r={28} /></Item>
       <Item x={52} y={330} s={0.9} d={20} delay={2.5}><Tick /></Item>
+      <path className="doodle doodle--late" pathLength={1} d="M18 236q22-26 40-4t40-6" fill="none" stroke="var(--art-sky)" strokeWidth="8" strokeLinecap="round" />
       <Item x={120} y={440} r={6} d={-14} delay={0.5}><Tile><g transform="scale(.8) translate(0 -2)"><Padlock color="var(--art-blue)" /></g></Tile></Item>
       <Item x={366} y={292} s={0.8} d={14} delay={1}><Heart /></Item>
       <Item x={60} y={72} s={0.7} d={-12} delay={3}><Star color="var(--art-clay)" /></Item>
@@ -205,9 +207,9 @@ export function HeroRow() {
 export function RestScene({ frozen }: { frozen: boolean }) {
   return (
     <svg className="scene" viewBox="0 0 520 480" aria-hidden="true" data-frozen={frozen}>
-      <ellipse cx="260" cy="440" rx="170" ry="16" fill="var(--art-sky)" fillOpacity=".4" />
+      <ellipse className="shade" cx="260" cy="440" rx="170" ry="16" fill="var(--art-sky)" fillOpacity=".4" />
       <path d="M190 440a26 26 0 0 1 52 0zM232 440a34 34 0 0 1 68 0zM292 440a20 20 0 0 1 40 0z" fill="#555" />
-      <Item x={260} y={214} s={1.3} d={6}><Pip mood="asleep" pose="rest" /></Item>
+      <Item x={260} y={192} s={1.3} d={6} still><g className="levitate"><Pip mood="asleep" pose="rest" /></g></Item>
       <Item x={56} y={210} r={-8} s={1.1} d={-14} delay={1}><Padlock color="var(--art-sky)" /></Item>
       <Item x={76} y={78} d={16} delay={2}><Tick color="var(--art-sky)" /></Item>
       <Item x={462} y={92} r={8} d={14} delay={3}><Coin r={32} /></Item>
@@ -219,13 +221,13 @@ export function RestScene({ frozen }: { frozen: boolean }) {
 export function Garden() {
   return (
     <svg className="scene" viewBox="0 0 620 250" aria-hidden="true">
-      <path d="M70 90Q190 130 300 70T440 130" fill="none" stroke="var(--art-clay)" strokeOpacity=".6" strokeWidth="5" strokeLinecap="round" />
+      <path className="trail" d="M70 90Q190 130 300 70T440 130" fill="none" stroke="var(--art-clay)" strokeOpacity=".6" strokeWidth="5" strokeLinecap="round" />
       <path d="M176 90V200M330 150v55" stroke="var(--art-leaf-deep)" strokeWidth="11" strokeLinecap="round" />
       <path d="M190 204a24 24 0 0 1 14-44 38 38 0 0 1 70-6 26 26 0 0 1 28 50z" fill="var(--art-leaf-deep)" />
-      <Item x={176} y={84} s={1.35} d={5}><Flower /></Item>
-      <Item x={330} y={144} s={0.85} d={-5} delay={2}><Flower color="var(--art-sky)" eye="var(--art-sun)" /></Item>
+      <g className="sway"><Item x={176} y={84} s={1.35} d={5} still><Flower /></Item></g>
+      <g className="sway sway--late"><Item x={330} y={144} s={0.85} d={-5} still><Flower color="var(--art-sky)" eye="var(--art-sun)" /></Item></g>
       <path d="M52 224a26 26 0 0 1 4-52 52 52 0 0 1 98-10 32 32 0 0 1 46 62z" fill="var(--art-leaf)" />
-      <Item x={48} y={66} r={8} d={34} delay={1}><Bee /></Item>
+      <g className="bee"><Item x={0} y={0} d={0} delay={1}><Bee /></Item></g>
       <ellipse cx="506" cy="222" rx="104" ry="15" fill="var(--art-leaf)" />
       <Item x={506} y={136} s={0.86} d={2} still><Pip pose="sit" /></Item>
       <Item x={394} y={46} s={0.7} d={12} delay={3}><Star /></Item><Item x={352} y={40} s={0.5} d={-8} delay={1}><Spark color="var(--art-clay)" /></Item>

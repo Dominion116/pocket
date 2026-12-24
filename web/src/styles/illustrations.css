@@ -12,7 +12,30 @@
   .limb-a { animation: swing 1.6s ease-in-out infinite alternate; }
   .limb-b { animation: swing 1.6s ease-in-out infinite alternate-reverse; }
 }
-.scene[data-paused="true"] *, .is-offscreen .scene * { animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  .pop { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 620ms var(--ease-spring) var(--pop, 0s) backwards; }
+  .doodle { stroke-dasharray: 1; animation: doodle 7s ease-in-out 1.2s infinite both; }
+  .doodle--late { animation-delay: 4s; }
+  .dart { animation: dart 9s 3s infinite; }
+  .levitate { animation: levitate 3.6s ease-in-out infinite alternate; }
+  .shade { transform-box: fill-box; transform-origin: 50% 50%; animation: shade 3.6s ease-in-out infinite alternate; }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3.2s ease-in-out infinite alternate; }
+  .sway--late { animation-duration: 2.6s; animation-direction: alternate-reverse; }
+  .bee { animation: bee 14s ease-in-out infinite; }
+  .trail { stroke-dasharray: 14 16; animation: trail 2.4s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .bee { transform: translate(48px, 66px); } }
+.is-offscreen .scene * { animation-play-state: paused; }
+[data-motion="paused"] .scene :not(.pop) { animation-play-state: paused; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.35); } }
+@keyframes doodle { 0% { stroke-dashoffset: 1; opacity: 1; } 22%, 62% { stroke-dashoffset: 0; opacity: 1; } 84%, 100% { stroke-dashoffset: -1; opacity: 1; } }
+@keyframes dart { 0%, 62% { transform: none; opacity: 1; } 66% { transform: translate(-10px, 9px); opacity: 1; } 76% { transform: translate(150px, -135px); opacity: 0; } 77% { transform: translate(-170px, 150px); opacity: 0; } 82% { opacity: 1; } 94%, 100% { transform: none; opacity: 1; } }
+@keyframes levitate { from { transform: translateY(6px); } to { transform: translateY(-12px); } }
+@keyframes shade { from { transform: none; } to { transform: scaleX(.82); opacity: .7; } }
+@keyframes sway { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+/* The bee is drawn facing left, so it is flipped while it flies to the right. */
+@keyframes bee { 0%, 100% { transform: translate(48px, 66px) scaleX(-1); } 20% { transform: translate(120px, 26px) rotate(8deg) scaleX(-1); } 45% { transform: translate(262px, 60px) rotate(-8deg) scaleX(-1); } 48% { transform: translate(262px, 60px) scaleX(1); } 62% { transform: translate(250px, 30px) rotate(-6deg) scaleX(1); } 80% { transform: translate(110px, 88px) rotate(6deg) scaleX(1); } 97% { transform: translate(48px, 66px) scaleX(1); } }
+@keyframes trail { to { stroke-dashoffset: -30; } }
 @keyframes float { from { transform: translateY(-5px) rotate(-2deg); } to { transform: translateY(6px) rotate(3deg); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
 @keyframes swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
