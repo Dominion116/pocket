@@ -149,7 +149,7 @@ export function DesignSystem() {
               <div className="wrap"><svg className="scene" width="64" height="64" viewBox="-32 -32 68 68" aria-hidden="true"><Coin r={28} /></svg><p className="small subtle">Small items, such as this coin, use two flat colours and one pale stripe.</p></div>
             </section>
             <section className="ds__sec" id="motion">
-              <Head title="Movement answers a person.">Things move because somebody touched them. The one exception is the gentle drift in the opening picture, and a button can pause it.</Head>
+              <Head title="Movement shows how things work.">Small demos on the home page play by themselves while they are on screen. They stop when somebody takes over, and one button pauses them all.</Head>
               <div className="panel ds__group"><div className="lane"><div className="ball" ref={ball} /></div><div className="wrap">
                 <Button small tone="quiet" onClick={() => roll('cubic-bezier(.23,1,.32,1)', 300)}>Play the menu curve</Button><Button small tone="quiet" onClick={() => roll('cubic-bezier(.16,1,.3,1)', 700)}>Play the entrance curve</Button><Button small tone="quiet" onClick={() => roll('cubic-bezier(.34,1.56,.64,1)', 500)}>Play the playful curve</Button></div>
                 <p className="small subtle">All of this stays still when a device asks for reduced motion.</p></div>
