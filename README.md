@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The server is not built yet, so please do not use Pocket with real money.
+> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The server is built and tested too, but it is not published yet, so please do not use Pocket with real money.
 
 ## Features
 
@@ -87,6 +87,24 @@ node scripts/try-wallet.mjs    # It checks the limits, payees and freezing.
 node scripts/try-family.mjs    # It checks allowance, chores, goals and lessons.
 ```
 
+## Run the server
+
+The server is a small [Fastify](https://fastify.dev) app. It pays the network fees, creates wallets and makes demo families. You need Node.js 22.18 or newer, and the packages in `web` have to be installed first.
+
+```bash
+cd server
+npm install
+npm run setup     # It makes a sponsor with free test XLM and saves its key in server/.env.
+npm run dev       # It starts the server at http://localhost:8787.
+npm run try       # It tries the running server on testnet. Use a second terminal.
+npm test          # It runs the quick tests, which do not use the network.
+```
+
+> [!CAUTION]
+> `server/.env` holds a secret key. Git ignores the file, and it should stay on your computer.
+
+`npm run build` packs the server into `dist/server.cjs`, which runs on any host that has Node.js, and into `.vercel/output` for Vercel. A host needs the `SPONSOR_SECRET` and `ORIGINS` settings from `server/.env.example`. The [server docs](https://pocket-c9a.pages.dev/docs/server/) list every address and error.
+
 ## Project structure
 
 ```text
@@ -100,6 +118,12 @@ contracts/
   pocket_family/        A family's allowance, chores, goals, lessons and streaks
   webauthn/             The passkey check that both accounts share
   deploy.sh             Builds the contracts and puts them on testnet
+server/
+  src/network.ts        Sends transactions and pays their fees
+  src/pocket.ts         Creates contracts and decides which calls are paid for
+  src/demo.ts           Makes the demo family
+  src/app.ts            The addresses, limits and answers of the server
+  scripts/              Setup, the build and a check on testnet
 web/
   scripts/pages.mjs     Lists every page and writes its HTML file
   scripts/try-*.mjs     Check the contracts on the test network, with helpers in testnet.mjs
@@ -132,4 +156,4 @@ Set `SITE_URL` before you build if you host the site at another address, so that
 
 `pocket_family` holds the family pot and the children's savings. It pays allowance on time, pays for chores that a parent has approved, and keeps goals locked until they are reached. It also records lesson badges and saving streaks. Its [contract docs](https://pocket-c9a.pages.dev/docs/pocket-family/) explain what is public on the network.
 
-The server and the connection between the app and these contracts are planned next. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+The server pays the network fees and creates wallets, but it never holds a family's passkeys. The connection between the app, the server and the contracts is planned next. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
