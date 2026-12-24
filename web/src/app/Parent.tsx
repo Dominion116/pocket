@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon, Range, Switch } from '../components/ui';
 import { days, leftToday, money, parseMoney, spentToday, thisWeek, useFamily, type Child } from './state';
-import { Avatar, Card, Empty, EntryRow, focusBad, Screen, Sheet, Text } from './shared';
+import { isAddress } from '../stellar/address';
+import { useSaved } from './session';
+import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, Screen, Sheet, Text } from './shared';
 
 function Home() {
   const [s, send] = useFamily();
@@ -18,17 +20,34 @@ function Home() {
   );
 }
 
+/** Shows a link that lets a child use a phone of their own. */
+function PhoneCard({ c }: { c: Child }) {
+  const saved = useSaved();
+  const [link, setLink] = useState('');
+  const [copied, setCopied] = useState(false);
+  const make = async () => setLink((await import('./live')).inviteLink(saved.family!, c.id));
+  return (
+    <Card title="Use another phone"><p className="small subtle">Send this link to {c.name}’s phone, for example when they get a new one. The old passkey stops working once you approve the new phone.</p>
+      {link ? <><p className="invite">{link}</p><Button small onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'The link is copied' : 'Copy the link'}</Button><p className="small subtle">Anybody with this link can see your family’s names and requests, so please keep it private.</p></> : <Button small tone="quiet" onClick={make}>Make a link</Button>}</Card>
+  );
+}
+
 function ChildDetail({ c }: { c: Child }) {
-  const [, send] = useFamily();
+  const [s, send] = useFamily();
+  const [address, setAddress] = useState('');
+  const [badAddress, setBadAddress] = useState('');
   const [limit, setLimit] = useState(c.limit / 100);
   const [name, setName] = useState('');
   const [bad, setBad] = useState('');
   const [drop, setDrop] = useState<number | null>(null);
   const gone = c.payees.find((p) => p.id === drop);
-  const add = (e: FormEvent<HTMLFormElement>) => {
+  const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim()) { setBad('Enter the name of a person or a shop.'); focusBad(e.currentTarget); return; }
-    send({ type: 'payee', childId: c.id, name: name.trim() }); setName('');
+    const wrong = !!s.live && !isAddress(address);
+    setBad(name.trim() ? '' : 'Enter the name of a person or a shop.');
+    setBadAddress(wrong ? 'This is not a full Stellar address. Check every letter, or use a practice address.' : '');
+    if (!name.trim() || wrong) { focusBad(e.currentTarget); return; }
+    if (await send({ type: 'payee', childId: c.id, name: name.trim(), address: s.live ? address : undefined })) { setName(''); setAddress(''); }
   };
   return (
     <Screen title={c.name} lede={`${c.name} is ${c.age} years old.`} back={['#/parent', 'Back to your family']}>
@@ -36,10 +55,11 @@ function ChildDetail({ c }: { c: Child }) {
       <Card title="Freeze the wallet"><Switch checked={c.frozen} onChange={(v) => send({ type: 'edit', childId: c.id, patch: { frozen: v }, text: v ? `${c.name}’s wallet is frozen.` : `${c.name}’s wallet is working again.` })}>Stop all payments</Switch><p className="small subtle">Nothing can leave a frozen wallet. You can unfreeze it whenever you like.</p></Card>
       <Card title="Daily limit"><p className="big tnum">${limit}</p><Range label="Daily limit" min={1} max={50} value={limit} onChange={setLimit} text={`${limit} dollars a day`} /><p className="small subtle">{c.name} has to ask you before spending more than this in a day.</p>
         <Button small disabled={limit * 100 === c.limit} onClick={() => send({ type: 'edit', childId: c.id, patch: { limit: limit * 100 }, text: `The daily limit is now $${limit}.` })}>Save the limit</Button>{limit * 100 === c.limit && <p className="small subtle">Move the slider to change the limit.</p>}</Card>
-      <Card title="Allowance" action={<a className="textlink" href={`#/parent/allowance/${c.id}`}>Change the allowance</a>}><p>{money(c.allowance)} arrives every {days[c.day]}.</p></Card>
+      <Card title="Allowance" action={<a className="textlink" href={`#/parent/allowance/${c.id}`}>Change the allowance</a>}><p>{c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'There is no allowance yet.'}</p></Card>
       <Card title="Approved payees">
         {c.payees.length ? <ul className="list">{c.payees.map((p) => <li className="row" key={p.id}><Avatar name={p.name} /><div><b>{p.name}</b><small>{c.name} can pay without asking.</small></div><Button small tone="quiet" onClick={() => setDrop(p.id)} aria-label={`Remove ${p.name}`}>Remove</Button></li>)}</ul> : <p className="subtle">The list is empty, so {c.name} has to ask before every payment.</p>}
-        <form className="inline" onSubmit={add} noValidate><Text label="Add a person or a shop" value={name} error={bad} maxLength={30} onChange={(e) => { setName(e.target.value); setBad(''); }} /><Button small type="submit">Add payee</Button></form></Card>
+        <form className={s.live ? 'form' : 'inline'} onSubmit={add} noValidate><Text label="Add a person or a shop" value={name} error={bad} maxLength={30} onChange={(e) => { setName(e.target.value); setBad(''); }} />{s.live && <AddressField value={address} error={badAddress} onChange={(v) => { setAddress(v); setBadAddress(''); }} />}<Button small type="submit">Add payee</Button></form></Card>
+      {s.live && !s.live.demo && <PhoneCard c={c} />}
       <Sheet open={!!gone} title={`Remove ${gone?.name ?? 'this payee'}?`} onClose={() => setDrop(null)}><p>{c.name} will need your approval to pay them again.</p><div className="two"><Button small tone="quiet" onClick={() => setDrop(null)}>Keep payee</Button><Button small tone="danger" onClick={() => { if (gone) send({ type: 'unpayee', childId: c.id, id: gone.id }); setDrop(null); }}>Remove payee</Button></div></Sheet>
     </Screen>
   );
@@ -51,6 +71,8 @@ function Allowance({ c }: { c: Child }) {
   const [day, setDay] = useState(c.day);
   const [bad, setBad] = useState('');
   const paid = c.paidWeek === thisWeek();
+  const early = !!c.nextPay && c.nextPay * 1000 > Date.now();
+  const due = early ? new Date(c.nextPay! * 1000).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cents = parseMoney(amount);
@@ -63,7 +85,7 @@ function Allowance({ c }: { c: Child }) {
         <Text label="Amount each week, in dollars" inputMode="decimal" value={amount} error={bad} onChange={(e) => { setAmount(e.target.value); setBad(''); }} />
         <fieldset><legend>Day of the week</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === day} onClick={() => setDay(i)}>{d}</button>)}</div></fieldset>
         <Button type="submit">Save the allowance</Button></form></Card>
-      <Card title="This week"><p>{paid ? 'This week’s allowance has been paid.' : `The payment of ${money(c.allowance)} has not been sent yet.`}</p><Button small tone="quiet" disabled={paid} onClick={() => send({ type: 'allowance', childId: c.id })}>Pay this week’s allowance</Button><p className="small subtle tnum">The family pot holds {money(s.vault)}.</p></Card>
+      <Card title="This week"><p>{paid ? `This week’s allowance has been paid.${due ? ` The next one arrives on ${due}.` : ''}` : early ? `The first payment of ${money(c.allowance)} arrives on ${due}.` : `The payment of ${money(c.allowance)} has not been sent yet.`}</p><Button small tone="quiet" disabled={paid || early} onClick={() => send({ type: 'allowance', childId: c.id })}>Pay this week’s allowance</Button><p className="small subtle tnum">The family pot holds {money(s.vault)}.</p></Card>
     </Screen>
   );
 }
@@ -74,13 +96,13 @@ function Chores() {
   const [name, setName] = useState('');
   const [pay, setPay] = useState('');
   const [bad, setBad] = useState<{ name?: string; pay?: string }>({});
-  const post = (e: FormEvent<HTMLFormElement>) => {
+  const post = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const reward = parseMoney(pay);
     const errs = { name: name.trim() ? undefined : 'Say what the job is.', pay: reward ? undefined : 'Enter a reward above zero, such as 2.' };
     setBad(errs);
     if (errs.name || errs.pay) { focusBad(e.currentTarget); return; }
-    send({ type: 'post', childId: who, name: name.trim(), reward }); setName(''); setPay('');
+    if (await send({ type: 'post', childId: who, name: name.trim(), reward })) { setName(''); setPay(''); }
   };
   return (
     <Screen title="Chores" lede="Post a job, and pay for it when it is done.">
@@ -103,8 +125,8 @@ function Requests() {
     <Screen title="Requests" lede="These are the things your children cannot do without you.">
       {!s.requests.length && !jobs.length && <Card><Empty title="Nothing needs your answer.">New requests will appear here.</Empty></Card>}
       {s.requests.map((r) => (
-        <Card key={r.id}><div className="row"><Avatar name={nameOf(r.childId)} /><div><b>{r.kind === 'pay' ? `${nameOf(r.childId)} wants to pay ${r.to}.` : `${nameOf(r.childId)} wants to open “${r.to}” early.`}</b><small>{r.reason}</small></div><span className="amount">{money(r.amount)}</span></div>
-          <div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: false })}>Decline</Button><Button small tone="leaf" onClick={() => send({ type: 'answer', id: r.id, ok: true })}>Approve once</Button>{r.reason === 'This payee is new.' && <Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: true, remember: true })}>Approve and remember {r.to}</Button>}</div></Card>))}
+        <Card key={r.id}><div className="row"><Avatar name={nameOf(r.childId)} /><div><b>{r.kind === 'pay' ? `${nameOf(r.childId)} wants to pay ${r.to}.` : r.kind === 'phone' ? `${nameOf(r.childId)} wants to use a new phone.` : `${nameOf(r.childId)} wants to open “${r.to}” early.`}</b><small>{r.reason}{r.kind === 'pay' && r.address && ` The address is ${r.address.slice(0, 4)}…${r.address.slice(-4)}.`}</small></div>{r.kind !== 'phone' && <span className="amount">{money(r.amount)}</span>}</div>
+          <div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: false })}>Decline</Button><Button small tone="leaf" onClick={() => send({ type: 'answer', id: r.id, ok: true })}>{r.kind === 'pay' ? 'Approve once' : 'Approve'}</Button>{r.reason === 'This payee is new.' && <Button small tone="quiet" onClick={() => send({ type: 'answer', id: r.id, ok: true, remember: true })}>Approve and remember {r.to}</Button>}</div></Card>))}
       {jobs.map((j) => <Card key={j.id}><div className="row"><Avatar name={nameOf(j.childId)} /><div><b>{nameOf(j.childId)} finished a job.</b><small>{j.name}</small></div><span className="amount">{money(j.reward)}</span></div><div className="acts acts--fill"><Button small tone="quiet" onClick={() => send({ type: 'grade', id: j.id, ok: false })}>Send back</Button><Button small tone="leaf" onClick={() => send({ type: 'grade', id: j.id, ok: true })}>Approve and pay</Button></div></Card>)}
     </Screen>
   );

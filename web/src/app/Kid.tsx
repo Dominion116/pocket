@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon } from '../components/ui';
 import { days, goalOpen, judge, leftToday, money, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
 import { lessons } from './lessons';
-import { Avatar, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
+import { isAddress } from '../stellar/address';
+import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
 
 type P = { c: Child; base: string };
 function Home({ c, base }: P) {
@@ -10,7 +11,7 @@ function Home({ c, base }: P) {
   const weeks = streakOf(c);
   const log = s.log.filter((e) => e.childId === c.id).slice(0, 4);
   return (
-    <Screen title={`Hello, ${c.name}.`} lede={`${money(c.allowance)} arrives every ${days[c.day]}.`}>
+    <Screen title={`Hello, ${c.name}.`} lede={c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'You do not have an allowance yet.'}>
       <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum">{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
       <div className="stats"><Card><Glyph icon="star" tone="sun" /><p className="title-lg">{weeks} {weeks === 1 ? 'week' : 'weeks'}</p><p className="small subtle">{weeks ? 'This is how long you have kept saving.' : 'Save this week to start a streak.'}</p></Card><Card><Glyph icon="book" tone="blue" /><p className="title-lg">{c.badges.length} of {lessons.length}</p><p className="small subtle">These are the badges you have earned.</p></Card></div>
       <Card title="Your goals" action={<a className="textlink" href={`${base}/goals`}>See your goals</a>}>{c.goals.length ? c.goals.slice(0, 2).map((g) => <div className="mini" key={g.id}><p><b>{g.name}</b><span className="tnum">{money(g.saved)} of {money(g.target)}</span></p><Meter value={g.saved} max={g.target} label={g.name} /></div>) : <p className="subtle">You have not made a goal yet.</p>}</Card>
@@ -23,16 +24,18 @@ function Pay({ c }: P) {
   const [s, send] = useFamily();
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
-  const [bad, setBad] = useState<{ to?: string; amount?: string }>({});
+  const [bad, setBad] = useState<{ to?: string; amount?: string; address?: string }>({});
   const [ask, setAsk] = useState(false);
+  const [address, setAddress] = useState('');
+  const isNew = !!s.live && !!to.trim() && !c.payees.some((p) => p.name.toLowerCase() === to.trim().toLowerCase());
   const cents = parseMoney(amount);
   const verdict = to.trim() && cents ? judge(c, to, cents) : null;
-  const pay = () => { send({ type: 'pay', childId: c.id, to: to.trim(), amount: cents }); setAsk(false); setTo(''); setAmount(''); };
+  const pay = async () => { setAsk(false); if (await send({ type: 'pay', childId: c.id, to: to.trim(), amount: cents, address: isNew ? address : undefined })) { setTo(''); setAmount(''); setAddress(''); } };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const errs = { to: to.trim() ? undefined : 'Say who you want to pay.', amount: !cents ? 'Enter an amount above zero, such as 3 or 2.50.' : verdict?.kind === 'stop' ? verdict.text : undefined };
+    const errs = { to: to.trim() ? undefined : 'Say who you want to pay.', amount: !cents ? 'Enter an amount above zero, such as 3 or 2.50.' : verdict?.kind === 'stop' ? verdict.text : undefined, address: isNew && !isAddress(address) ? 'This is not a full Stellar address. Check every letter, or use a practice address.' : undefined };
     setBad(errs);
-    if (errs.to || errs.amount) return focusBad(e.currentTarget);
+    if (errs.to || errs.amount || errs.address) return focusBad(e.currentTarget);
     if (verdict?.kind === 'ask') return setAsk(true);
     pay();
   };
@@ -42,6 +45,7 @@ function Pay({ c }: P) {
       <Card><form className="form" onSubmit={submit} noValidate>
         {c.payees.length > 0 && <fieldset><legend>People and shops you can pay</legend><div className="chips">{c.payees.map((p) => <button type="button" className="chip" key={p.id} aria-pressed={to === p.name} onClick={() => { setTo(p.name); setBad({ ...bad, to: undefined }); }}>{p.name}</button>)}</div></fieldset>}
         <Text label="Who do you want to pay?" value={to} error={bad.to} maxLength={30} onChange={(e) => { setTo(e.target.value); setBad({ ...bad, to: undefined }); }} />
+        {isNew && <AddressField value={address} error={bad.address} onChange={(v) => { setAddress(v); setBad({ ...bad, address: undefined }); }} />}
         <Text label="Amount in dollars" inputMode="decimal" value={amount} error={bad.amount} onChange={(e) => { setAmount(e.target.value); setBad({ ...bad, amount: undefined }); }} />
         <p className="small subtle" role="status">{verdict?.text ?? 'We will tell you whether the payment needs a parent.'}</p>
         <Button type="submit">{cents ? `Pay ${money(cents)}` : 'Pay'}</Button></form></Card>
@@ -70,13 +74,13 @@ function Goals({ c }: P) {
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [bad, setBad] = useState<{ name?: string; target?: string }>({});
-  const add = (e: FormEvent<HTMLFormElement>) => {
+  const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cents = parseMoney(target);
     const errs = { name: name.trim() ? undefined : 'Give the goal a name.', target: cents ? undefined : 'Enter an amount above zero, such as 20.' };
     setBad(errs);
     if (errs.name || errs.target) return focusBad(e.currentTarget);
-    send({ type: 'goal', childId: c.id, name: name.trim(), target: cents }); setName(''); setTarget('');
+    if (await send({ type: 'goal', childId: c.id, name: name.trim(), target: cents })) { setName(''); setTarget(''); }
   };
   return (
     <Screen title="Goals" lede="Money in a goal stays locked until you reach it.">
@@ -111,7 +115,11 @@ function Quiz({ c, base, id }: P & { id: string }) {
   const [score, setScore] = useState(0);
   const q = l.questions[step];
   const passed = score === l.questions.length;
-  const next = () => { if (step === l.questions.length - 1 && passed) send({ type: 'badge', childId: c.id, lesson: l.id, title: l.title }); setStep(step + 1); setPick(null); };
+  const next = async () => {
+    // The badge has to be saved before the next page can say that it was earned.
+    if (step === l.questions.length - 1 && passed && !c.badges.includes(l.id) && !(await send({ type: 'badge', childId: c.id, lesson: l.id, title: l.title }))) return;
+    setStep(step + 1); setPick(null);
+  };
   const following = lessons[(at + 1) % lessons.length];
   return (
     <Screen title={l.title} back={[`${base}/lessons`, 'Back to all lessons']}>
@@ -119,7 +127,7 @@ function Quiz({ c, base, id }: P & { id: string }) {
       {step < 0 && <Card>{l.intro.map((t) => <p className="lede" key={t}>{t}</p>)}<Button onClick={() => setStep(0)}>Start the questions</Button></Card>}
       {q && <Card title={`Question ${step + 1} of ${l.questions.length}`}><p className="lede">{q.q}</p><div className="answers">{q.options.map((o, i) => <button type="button" key={o} aria-pressed={pick === i} disabled={pick !== null} data-state={pick === null ? undefined : i === q.right ? 'right' : pick === i ? 'wrong' : undefined} onClick={() => { setPick(i); if (i === q.right) setScore(score + 1); }}>{o}</button>)}</div>
         <p role="status">{pick !== null && <><b>{pick === q.right ? 'That is right. ' : 'That is not the best answer. '}</b>{q.why}</>}</p>{pick !== null && <Button onClick={next}>{step === l.questions.length - 1 ? 'See the result' : 'Go to the next question'}</Button>}</Card>}
-      {step >= l.questions.length && <Card><div className="empty"><span className="medal" style={{ background: passed ? l.color : 'var(--color-surface-2)' }}><Icon name={passed ? l.icon : 'book'} size={44} /></span><p className="title-lg">{passed ? 'You earned the badge.' : `You got ${score} of ${l.questions.length} right.`}</p><p className="subtle">{passed ? 'It is saved with your other badges.' : 'All the answers have to be right to earn the badge.'}</p></div>
+      {step >= l.questions.length && <Card><div className="empty"><span className="medal" style={{ background: passed ? l.color : 'var(--color-surface-2)' }}><Icon name={passed ? l.icon : 'book'} size={44} /></span><p className="title-lg">{passed ? 'You earned the badge.' : `You got ${score} of ${l.questions.length} right.`}</p><p className="subtle">{passed ? 'It joins your other badges.' : 'All the answers have to be right to earn the badge.'}</p></div>
         <div className="acts acts--fill">{passed ? <ButtonLink href={`${base}/lessons/${following.id}`}>Open the next lesson</ButtonLink> : <Button onClick={() => { setStep(-1); setScore(0); }}>Try the lesson again</Button>}<ButtonLink tone="quiet" href={`${base}/lessons`}>See all lessons</ButtonLink></div></Card>}
     </Screen>
   );

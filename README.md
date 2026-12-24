@@ -12,7 +12,7 @@ A wallet for children that a parent helps to control.
 ![Vite](https://img.shields.io/badge/Vite-8-0070e0?style=flat-square)
 ![Network](https://img.shields.io/badge/Stellar-testnet-8a5a00?style=flat-square)
 
-[Live site](https://pocket-c9a.pages.dev) • [App preview](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
+[Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
 
 <img src="web/public/og.png" alt="Pip the pocket beside the words: Give your child their first wallet." width="720" />
 
@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The [server](https://pocket-c9a.pages.dev/docs/server/) that pays the network fees is online too, so please do not use Pocket with real money.
+> Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
 ## Features
 
@@ -128,11 +128,11 @@ server/
 web/
   scripts/pages.mjs     Lists every page and writes its HTML file
   scripts/try-*.mjs     Check the contracts on the test network, with helpers in testnet.mjs
-  src/app/              The parent and child app, with its rules in state.ts
+  src/app/              The parent and child app. The preview's rules are in state.ts, and live.tsx uses Stellar
   src/components/       Shared controls, navigation and illustrations
   src/docs-content.tsx  The text of the docs
   src/pages/            The landing, docs, legal and design system pages
-  src/stellar/          Passkeys, and calls to the Stellar test network
+  src/stellar/          Passkeys, the encrypted notebook, and calls to the server and Stellar
   src/styles/           Design tokens and styles
   public/               The icons, the logo and the sharing image
 ```
@@ -157,4 +157,4 @@ Set `SITE_URL` before you build if you host the site at another address, so that
 
 `pocket_family` holds the family pot and the children's savings. It pays allowance on time, pays for chores that a parent has approved, and keeps goals locked until they are reached. It also records lesson badges and saving streaks. Its [contract docs](https://pocket-c9a.pages.dev/docs/pocket-family/) explain what is public on the network.
 
-The server pays the network fees and creates wallets, but it never holds a family's passkeys. The connection between the app, the server and the contracts is planned next. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+The server pays the network fees and creates wallets, but it never holds a family's passkeys. Names and payment requests are kept in an [encrypted notebook](https://pocket-c9a.pages.dev/docs/notebook/), because everything on Stellar is public. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).

@@ -1,28 +1,34 @@
-import { createContext, useContext, useEffect, useReducer, type Dispatch } from 'react';
+import { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 
-/* All amounts are whole cents. This file mirrors the rules planned for the contracts, using test money in the browser. */
-export type Payee = { id: number; name: string; ok: boolean };
+/* All amounts are whole cents. This file runs the preview, which copies the rules of the contracts with test money in the browser. */
+/** Only a family on Stellar uses addresses, because the preview pays people by name. */
+export type Payee = { id: number; name: string; ok: boolean; address?: string };
 export type Goal = { id: number; name: string; target: number; saved: number; released: boolean };
 export type Chore = { id: number; childId: string; name: string; reward: number; status: 'open' | 'waiting' | 'paid' };
 export type Child = {
   id: string; name: string; age: number; balance: number; limit: number; spent: number; spentDay: string; frozen: boolean;
   allowance: number; day: number; paidWeek: number; payees: Payee[]; goals: Goal[]; badges: string[]; streak: number; savedWeek: number;
+  /** When the next allowance is due, in seconds. Only a family on Stellar has this. */
+  nextPay?: number;
 };
 export type Request = { id: number; childId: string } & (
-  | { kind: 'pay'; to: string; amount: number; reason: string }
+  | { kind: 'pay'; to: string; amount: number; reason: string; address?: string }
+  | { kind: 'phone'; key: string; to: string; amount: number; reason: string }
   | { kind: 'release'; goalId: number; amount: number; to: string; reason: string });
-export type Entry = { id: number; childId: string; kind: 'allowance' | 'chore' | 'pay' | 'save' | 'bonus' | 'note'; title: string; note: string; amount: number; at: string };
+export type Entry = { id: number; childId: string; kind: 'allowance' | 'chore' | 'pay' | 'save' | 'bonus' | 'note'; title: string; note: string; amount: number; at: string; tx?: string };
 export type Family = {
   parent: string; vault: number; bonus: number; children: Child[]; chores: Chore[]; requests: Request[]; log: Entry[]; nextId: number;
   toast: { id: number; text: string; bad?: boolean } | null;
+  /** This is set when the family is on Stellar. `here` lists who can sign on this device, and `waiting` lists phones that a parent has not approved yet. */
+  live?: { busy: string; demo: boolean; family: string; here: string[]; waiting: string[] };
 };
 
 export const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const money = (c: number) => `$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const parseMoney = (t: string) => (/^\s*\$?\d{1,5}(\.\d{1,2})?\s*$/.test(t) ? Math.round(parseFloat(t.replace('$', '')) * 100) : 0);
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const thisWeek = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7); };
-export const spentToday = (c: Child) => (c.spentDay === today() ? c.spent : 0);
+export const spentToday = (c: Child) => (c.spentDay === dayKey() ? c.spent : 0);
 export const leftToday = (c: Child) => Math.max(0, c.limit - spentToday(c));
 export const streakOf = (c: Child) => (c.savedWeek >= thisWeek() - 1 ? c.streak : 0);
 export const goalOpen = (g: Goal) => g.saved >= g.target || g.released;
@@ -67,9 +73,9 @@ export function sample(): Family {
 export type Action =
   | { type: 'create'; parent: string; name: string; age: number; allowance: number; day: number; limit: number } | { type: 'reset' } | { type: 'hush' }
   | { type: 'fund'; amount: number } | { type: 'edit'; childId: string; patch: Partial<Pick<Child, 'limit' | 'frozen' | 'allowance' | 'day'>>; text: string }
-  | { type: 'allowance'; childId: string } | { type: 'payee'; childId: string; name: string } | { type: 'unpayee'; childId: string; id: number }
+  | { type: 'allowance'; childId: string } | { type: 'payee'; childId: string; name: string; address?: string } | { type: 'unpayee'; childId: string; id: number }
   | { type: 'post'; childId: string; name: string; reward: number } | { type: 'done'; id: number } | { type: 'grade'; id: number; ok: boolean }
-  | { type: 'pay'; childId: string; to: string; amount: number } | { type: 'answer'; id: number; ok: boolean; remember?: boolean }
+  | { type: 'pay'; childId: string; to: string; amount: number; address?: string } | { type: 'answer'; id: number; ok: boolean; remember?: boolean }
   | { type: 'goal'; childId: string; name: string; target: number } | { type: 'save'; childId: string; id: number; amount: number } | { type: 'take'; childId: string; id: number } | { type: 'askRelease'; childId: string; id: number }
   | { type: 'badge'; childId: string; lesson: string; title: string };
 
@@ -82,7 +88,7 @@ export function reduce(s: Family, a: Action): Family {
   const swap = (c: Child, patch: Partial<Child>) => s.children.map((x) => (x.id === c.id ? { ...x, ...patch } : x));
   const note = (c: Child, kind: Entry['kind'], title: string, text: string, amount: number) => [{ id: id + 1, childId: c.id, kind, title, note: text, amount, at: new Date().toISOString() }, ...s.log].slice(0, 200);
   const pay = (c: Child, to: string, amount: number, by: string, extra: Partial<Child> = {}) => ({
-    children: swap(c, { balance: c.balance - amount, spent: spentToday(c) + amount, spentDay: today(), ...extra }), log: note(c, 'pay', to, by, -amount),
+    children: swap(c, { balance: c.balance - amount, spent: spentToday(c) + amount, spentDay: dayKey(), ...extra }), log: note(c, 'pay', to, by, -amount),
   });
   switch (a.type) {
     case 'create':
@@ -132,6 +138,7 @@ export function reduce(s: Family, a: Action): Family {
       const c = kid(r.childId);
       const requests = s.requests.filter((x) => x.id !== a.id);
       if (!a.ok) return say('The request was declined.', { requests, log: note(c, 'note', r.to, 'A request was declined.', 0) });
+      if (r.kind === 'phone') return s;
       if (r.kind === 'release') return say(`${c.name} can now use this money.`, { requests, children: swap(c, { goals: c.goals.map((g) => (g.id === r.goalId ? { ...g, released: true } : g)) }) });
       if (c.frozen) return say(`${c.name}’s wallet is frozen. Unfreeze it before you approve this.`, {}, true);
       if (r.amount > c.balance) return say(`${c.name} only has ${money(c.balance)}, so this cannot be paid.`, {}, true);
@@ -187,7 +194,10 @@ function load(): Family {
 export function useFamilyStore() {
   const store = useReducer(reduce, null, load);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(store[0])); } catch { /* Private windows may refuse storage. */ } }, [store[0]]);
-  return store;
+  const send = useCallback(async (a: Action) => { store[1](a); return true; }, []);
+  return [store[0], send] as [Family, Send];
 }
-export const FamilyContext = createContext<[Family, Dispatch<Action>] | null>(null);
+/** Tells whether the action worked, so that a form keeps its text when something goes wrong. */
+export type Send = (a: Action) => Promise<boolean>;
+export const FamilyContext = createContext<[Family, Send] | null>(null);
 export const useFamily = () => useContext(FamilyContext)!;

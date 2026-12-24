@@ -87,3 +87,25 @@
 @keyframes pulse { from { opacity: 1; } to { opacity: .55; } }
 @keyframes toast-in { from { opacity: 0; translate: 0 16px; } }
 @keyframes pop { from { opacity: 0; scale: .8; } }
+
+/* Families on Stellar */
+.gate__stellar { display: grid; justify-items: stretch; gap: 12px; width: 100%; padding: 20px; border-radius: 24px; background: var(--color-info-fill); }
+.gate__stellar p { color: var(--color-ink); }
+.gate .skel { max-width: 100%; } .gate > .screen { width: 100%; }
+[data-bad="true"] { color: var(--color-ember-text); }
+.working { width: 100%; max-width: 280px; height: 6px; border-radius: 6px; background: var(--color-surface-2); overflow: hidden; }
+.working i { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--color-primary); }
+.setup { display: grid; gap: 4px; }
+.setup li { display: flex; gap: 12px; padding: 12px; border-radius: 18px; color: var(--color-ink-subtle); }
+.setup li[data-state="now"] { background: var(--color-surface-2); }
+.setup i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-surface-2); font-style: normal; font-size: 14px; font-weight: 500; }
+.setup li[data-state="now"] i { background: var(--color-primary); color: #fff; } .setup li[data-state="done"] i { background: var(--color-success-fill); color: #0a6538; }
+.setup b { display: block; font-weight: 500; color: var(--color-ink-strong); } .setup small { font-size: 14px; line-height: 20px; }
+.address { display: grid; gap: 10px; justify-items: start; } .address .field { width: 100%; }
+.invite { padding: 12px; border-radius: 14px; background: var(--color-surface-2); font-size: 13px; line-height: 19px; overflow-wrap: anywhere; user-select: all; }
+.banner { max-width: 720px; margin: 16px auto 24px; padding: 14px 18px; border-radius: 18px; background: var(--color-warning-fill); color: #6b4300; font-weight: 500; }
+[aria-busy="true"] :is(button, .btn) { opacity: .6; pointer-events: none; }
+.toast .spin { flex: none; display: block; width: 18px; height: 18px; border: 2.5px solid rgb(255 255 255 / .35); border-top-color: currentColor; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { .toast .spin { animation: turn 800ms linear infinite; } .working i { animation: along 1.6s ease-in-out infinite alternate; } }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes along { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
