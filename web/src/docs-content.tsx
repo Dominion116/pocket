@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Named } from './components/brands';
 
 type Block = { p: ReactNode } | { list: ReactNode[]; ordered?: boolean } | { code: string; name: string } | { note: ReactNode; warn?: boolean } | { head: string[]; rows: ReactNode[][] };
 export type Doc = { slug: string; group: string; title: string; lede: string; sections: { title: string; body: Block[] }[] };
@@ -52,9 +53,9 @@ export const docs: Doc[] = [
     { title: 'How to earn a badge', body: [{ p: 'Each lesson ends with three questions, and all three answers have to be right. A child can try as many times as they like, and the answers change places each time.' }, { p: 'A parent can add a bonus. In the demo family, the first lesson pays one dollar. Badges cannot be sold or given away.' }] },
   ] },
   { slug: 'architecture', group: 'For developers', title: 'How it fits together', lede: 'Pocket has a website, a small server and two contracts on Stellar.', sections: [
-    { title: 'The parts', body: [{ head: ['Part', 'Job', 'Tools'], rows: [['Website', 'It shows the app and asks for passkeys.', 'React, Vite and TypeScript'], ['Server', 'It pays network fees and creates wallets.', 'TypeScript on Cloudflare Workers'], ['Contracts', 'They hold the money and check the rules.', 'Rust and the Soroban SDK'], ['Network', 'It records every payment.', 'Stellar testnet']] }] },
+    { title: 'The parts', body: [{ head: ['Part', 'Job', 'Tools'], rows: [['Website', 'It shows the app and asks for passkeys.', <><Named name="react" /> <Named name="vite" /> <Named name="typescript" /></>], ['Server', 'It pays network fees and creates wallets.', <><Named name="typescript" /> <Named name="cloudflare">Cloudflare Workers</Named></>], ['Contracts', 'They hold the money and check the rules.', <><Named name="rust" /> <Named name="stellar">Soroban SDK</Named></>], ['Network', 'It records every payment.', <Named name="stellar">Stellar testnet</Named>]] }] },
     { title: 'A payment from start to finish', body: [{ ordered: true, list: ['The child enters a payment and confirms it with a passkey.', 'The server wraps the payment and covers the network fee.', <>The child’s wallet runs <C>__check_auth</C> to test the rules.</>, 'The money moves if every rule is met.', 'The app reads the event and updates the activity list.'] }] },
-    { title: 'Why fees are sponsored', body: [{ p: 'Stellar charges a small fee in its own currency, XLM. Pocket plans to pay that fee, so a family only ever needs to hold dollars.' }] },
+    { title: 'Why fees are sponsored', body: [{ p: 'Stellar charges a small fee in its own currency, XLM. Pocket pays that fee, so a family only ever needs to hold dollars.' }] },
   ] },
   { slug: 'pocket-account', group: 'For developers', title: 'The pocket_account contract', lede: 'Each child will have one of these contracts as their wallet.', sections: [
     { title: 'What works now', body: [{ note: 'The contract is built and tested on the Stellar test network. The app uses it, but no outside expert has reviewed it.', warn: true }] },

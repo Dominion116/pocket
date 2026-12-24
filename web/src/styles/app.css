@@ -90,6 +90,7 @@
 
 /* Families on Stellar */
 .gate__stellar { display: grid; justify-items: stretch; gap: 12px; width: 100%; padding: 20px; border-radius: 24px; background: var(--color-info-fill); }
+.gate__stellar h2 { justify-self: center; margin: 0; }
 .gate__stellar p { color: var(--color-ink); }
 .gate .skel { max-width: 100%; } .gate > .screen { width: 100%; }
 [data-bad="true"] { color: var(--color-ember-text); }

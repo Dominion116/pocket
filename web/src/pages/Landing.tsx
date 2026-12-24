@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Brand, type BrandName } from '../components/brands';
 import { Footer, Header } from '../components/chrome';
 import { Garden, HeroLeft, HeroRight, HeroRow, RestScene, useScene } from '../components/art';
 import { FamilyDemo } from '../components/demo';
@@ -135,10 +136,10 @@ function Details() {
   );
 }
 
-const facts: [IconName, string, string][] = [
+const facts: [IconName | 'usdc', string, string][] = [
   ['lock', 'The rules live in the wallet.', 'Your limits are written into the wallet itself. A payment that breaks them is refused, even if somebody changes the app.'],
   ['send', 'Children never pay a fee.', 'Pocket covers the small network fee on every payment. Fifty cents stays fifty cents.'],
-  ['star', 'The money is digital dollars.', 'Balances are held in USDC, a digital currency designed to stay worth one US dollar. Your child sees an ordinary dollar amount.'],
+  ['usdc', 'The money is digital dollars.', 'Pocket is made for USDC, a digital currency designed to stay worth one US dollar. For now, it uses demo dollars that have no value.'],
   ['home', 'There is no card to order.', 'Pocket works in a browser, so a family can start without a bank card or a delivery address.'],
   ['flag', 'Savings need a reason to be opened.', 'Money in a goal stays there until the target is reached. You can approve an early release if plans change.'],
   ['list', 'Every change leaves a record.', 'Payments, chores and approvals all appear in the activity list. You and your child see the same history.'],
@@ -149,7 +150,18 @@ function Facts() {
   return (
     <section className="section facts"><div className="container facts__grid">
       <div className="facts__head"><h2 className="display-md">These are the facts behind Pocket.</h2><p className="lede">Six things stay true for every family.</p><div className="facts__bar" aria-hidden="true"><i /></div></div>
-      <dl>{facts.map(([icon, title, text], i) => <div key={title} style={{ '--n': i } as CSSProperties}><dt><span className="facts__icon"><Icon name={icon} size={24} /></span>{title}</dt><dd>{text}</dd></div>)}</dl>
+      <dl>{facts.map(([icon, title, text], i) => <div key={title} style={{ '--n': i } as CSSProperties}><dt><span className="facts__icon">{icon === 'usdc' ? <Brand name="usdc" size={52} /> : <Icon name={icon} size={24} />}</span>{title}</dt><dd>{text}</dd></div>)}</dl>
+    </div></section>
+  );
+}
+
+const tools: [BrandName, string][] = [['stellar', 'Stellar'], ['rust', 'Rust'], ['react', 'React'], ['typescript', 'TypeScript'], ['vite', 'Vite'], ['cloudflare', 'Cloudflare']];
+/** The real tools behind Pocket. */
+function BuiltWith() {
+  return (
+    <section className="built" aria-labelledby="built"><div className="container">
+      <h2 className="small subtle" id="built">Pocket is built with these tools</h2>
+      <ul>{tools.map(([brand, name]) => <li key={name}><Brand name={brand} size={28} />{name}</li>)}</ul>
     </div></section>
   );
 }
@@ -221,6 +233,7 @@ export function Landing() {
             <Faq q="Can my child get around the limit?">The wallet checks the limit before it sends anything. A payment above the limit needs your approval as well as your child’s.</Faq>
           </div>
         </div></section>
+        <BuiltWith />
         <Closing />
       </main>
       <Footer />

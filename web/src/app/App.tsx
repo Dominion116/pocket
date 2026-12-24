@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Brand } from '../components/brands';
 import { Logo } from '../components/chrome';
 import { Pip, useScene } from '../components/art';
 import { Button, ButtonLink, Icon, Range, type IconName } from '../components/ui';
@@ -31,7 +32,7 @@ function SignIn() {
         {s.children.filter((c) => can(c.id)).map((c) => <a key={c.id} href={`#/kid/${c.id}`}><Avatar name={c.name} /><span><b>{c.name}</b><small>Open the child’s app.</small></span><Icon name="arrow" /></a>)}
       </div>
       {live ? <Button tone="quiet" onClick={() => openMode('preview')}>Go to the browser preview</Button> : (
-        <section className="gate__stellar"><h2 className="title-sm">Use Pocket on Stellar</h2><p className="small subtle">These families use real contracts on the test network. The money is free and has no value.</p>
+        <section className="gate__stellar"><h2 className="title-sm named"><Brand name="stellar" size={22} />Use Pocket on Stellar</h2><p className="small subtle">These families use real contracts on the test network. The money is free and has no value.</p>
           {saved.demo ? <Button onClick={() => openMode('demo')}>Open your demo family</Button> : <ButtonLink href="#/demo">Open a demo family</ButtonLink>}
           {saved.family ? <Button tone="quiet" onClick={() => openMode('family')}>Open your own family</Button> : <ButtonLink tone="quiet" href="#/start">Create your own family</ButtonLink>}</section>)}
       {live && <ButtonLink tone="quiet" href={live.demo ? '#/demo' : '#/start'}>{live.demo ? 'Make a new demo family' : 'Create a new family'}</ButtonLink>}
@@ -103,7 +104,7 @@ function Shell({ route }: { route: string }) {
       <aside className="app__side">
         <div className="app__top"><Logo /><a className="who" href="#/"><Avatar name={who} /><span>{who}<span className="sr-only"> is using Pocket. Change person.</span></span></a></div>
         <nav className="tabs" aria-label="App"><ul>{nav.map(([to, label, icon]) => <li key={label}><a href={to ? `${base}/${to}` : base} aria-current={here === to ? 'page' : undefined}><Icon name={icon} />{label}{to === 'requests' && waiting > 0 && <span className="count">{waiting}<span className="sr-only"> waiting</span></span>}</a></li>)}</ul></nav>
-        <div className="app__foot">{live ? <><p className="small subtle">This family is on the Stellar test network. The money has no value.</p><a className="textlink small" href={`https://stellar.expert/explorer/testnet/contract/${live.family}`} target="_blank" rel="noreferrer">See the family contract</a></> : <><p className="small subtle">This is a preview with pretend money. It is saved only in this browser.</p><Button small tone="quiet" onClick={() => { send({ type: 'reset' }); go(isParent ? '/parent' : '/kid/amara'); }}>Reset the preview</Button></>}<a className="textlink small" href="/docs/">Read the docs</a></div>
+        <div className="app__foot">{live ? <><p className="small subtle">This family is on the Stellar test network. The money has no value.</p><a className="textlink small" href={`https://stellar.expert/explorer/testnet/contract/${live.family}`} target="_blank" rel="noreferrer"><span className="named"><Brand name="stellar" size={16} />See the family contract</span></a></> : <><p className="small subtle">This is a preview with pretend money. It is saved only in this browser.</p><Button small tone="quiet" onClick={() => { send({ type: 'reset' }); go(isParent ? '/parent' : '/kid/amara'); }}>Reset the preview</Button></>}<a className="textlink small" href="/docs/">Read the docs</a></div>
       </aside>
       <main id="main" tabIndex={-1} aria-busy={!!live?.busy}>{kid && !isParent && live?.waiting.includes(kid.id) && <p className="banner">This phone cannot be used yet. A parent has to open Requests and approve it. If you have moved to another phone, use that one.</p>}<Suspense fallback={<Skeleton />}>{isParent ? <Parent path={path} key={path.join('/')} /> : <Kid c={kid!} path={path} key={path.join('/') + kid!.id} />}</Suspense></main>
     </div>
