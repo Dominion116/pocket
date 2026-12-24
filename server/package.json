@@ -13,13 +13,11 @@
     "test": "node --test \"test/*.test.ts\"",
     "build": "tsc && node scripts/build.mjs",
     "setup": "node scripts/setup.ts",
-    "try": "node scripts/try-server.ts"
+    "try": "node scripts/try-server.ts",
+    "deploy": "tsc && npx wrangler deploy"
   },
   "dependencies": {
-    "@fastify/cors": "^11.4.3",
-    "@fastify/rate-limit": "^11.3.0",
-    "@stellar/stellar-sdk": "^17.5.0",
-    "fastify": "^5.12.8"
+    "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

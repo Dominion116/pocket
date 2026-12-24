@@ -12,6 +12,8 @@ const ATTEMPTS = 6;
 
 export type Auth = xdr.SorobanAuthorizationEntry;
 export type Sent = { hash: string; value: unknown };
+/** The value is XDR in base64, so that it can travel between two parts of the server. */
+export type Attempt = { hash: string; value?: string };
 /** Turns the data to approve into a signature that the account's contract understands. */
 export type Sign = (payload: Uint8Array) => Promise<xdr.ScVal>;
 
@@ -50,7 +52,7 @@ export class Network {
    * secret to look after.
    */
   readonly channels: Keypair[];
-  private busy = new Set<string>();
+  private busy = new Set<number>();
 
   constructor(secret: string) {
     this.sponsor = Keypair.fromSecret(secret);
@@ -102,39 +104,47 @@ export class Network {
 
   /** Sends a call, pays its fee and waits until the network has confirmed it. */
   async submit(op: xdr.Operation): Promise<Sent> {
-    const given = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.auth.length : 0;
-    for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    for (let tries = 0; tries < ATTEMPTS; tries += 1) {
       const channel = await this.takeChannel();
       try {
-        const account = await this.rpc.getAccount(channel.publicKey());
-        const run = await this.simulate(account, op);
-        // The network lists what is missing when a call arrives without approvals. The server must never fill that in.
-        if (!given && run.result?.auth.length) throw new Refused('This call needs an approval that was not included.');
-        if (BigInt(run.minResourceFee) > MOST_FEE) throw new Refused('This call costs more than the server is allowed to pay.');
-
-        const inner = rpc.assembleTransaction(build(account, op), run).setSorobanData(withRoom(run)).build();
-        inner.sign(channel);
-        const tx = TransactionBuilder.buildFeeBumpTransaction(this.sponsor, String(FEE), inner, NETWORK);
-        tx.sign(this.sponsor);
-        const sent = await this.rpc.sendTransaction(tx);
-        if (sent.status === 'ERROR') {
-          const why = JSON.stringify(sent.errorResult ?? '', (_, v) => (typeof v === 'bigint' ? String(v) : v));
-          if (/insufficient_?balance/i.test(why)) throw new Error('The sponsor has run out of test XLM.');
-          console.warn('The network turned a transaction away. Trying another channel.', why.slice(0, 300));
-          continue; // Another copy of the server probably used the same channel.
-        }
-        if (sent.status === 'TRY_AGAIN_LATER') { await wait(1_500); continue; }
-
-        const done = await this.rpc.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1_000 });
-        if (done.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, value: done.returnValue && scValToNative(done.returnValue) };
-        // An unconfirmed transaction might still go through, so sending it again could do the same thing twice.
-        if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new Busy('The network has not confirmed the transaction yet.');
-        throw new Busy('Something else changed at the same moment, so the call did not go through. Please try again.');
+        const done = await this.attempt(channel, op);
+        if (done) return { hash: done.hash, value: done.value && scValToNative(xdr.ScVal.fromXdr(done.value, 'base64')) };
       } finally {
-        this.busy.delete(channel.publicKey());
+        this.busy.delete(channel);
       }
+      await wait(500);
     }
     throw new Busy('The network is busy. Please try again in a moment.');
+  }
+
+  /** Tries once to send a call from one channel. It returns nothing if the call was not accepted and can be sent again. */
+  async attempt(channel: number, op: xdr.Operation): Promise<Attempt | undefined> {
+    const from = this.channels[channel];
+    const given = op.body.type === 'invokeHostFunction' ? op.body.invokeHostFunctionOp.auth.length : 0;
+    const account = await this.rpc.getAccount(from.publicKey());
+    const run = await this.simulate(account, op);
+    // The network lists what is missing when a call arrives without approvals. The server must never fill that in.
+    if (!given && run.result?.auth.length) throw new Refused('This call needs an approval that was not included.');
+    if (BigInt(run.minResourceFee) > MOST_FEE) throw new Refused('This call costs more than the server is allowed to pay.');
+
+    const inner = rpc.assembleTransaction(build(account, op), run).setSorobanData(withRoom(run)).build();
+    inner.sign(from);
+    const tx = TransactionBuilder.buildFeeBumpTransaction(this.sponsor, String(FEE), inner, NETWORK);
+    tx.sign(this.sponsor);
+    const sent = await this.rpc.sendTransaction(tx);
+    if (sent.status === 'ERROR') {
+      const why = JSON.stringify(sent.errorResult ?? '', (_, v) => (typeof v === 'bigint' ? String(v) : v));
+      if (/insufficient_?balance/i.test(why)) throw new Error('The sponsor has run out of test XLM.');
+      console.warn('The network turned a transaction away. Trying another channel.', why.slice(0, 300));
+      return undefined; // Another copy of the server probably used the same channel.
+    }
+    if (sent.status === 'TRY_AGAIN_LATER') return undefined;
+
+    const done = await this.rpc.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1_000 });
+    if (done.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, value: done.returnValue?.toXdr('base64') };
+    // An unconfirmed transaction might still go through, so sending it again could do the same thing twice.
+    if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new Busy('The network has not confirmed the transaction yet.');
+    throw new Busy('Something else changed at the same moment, so the call did not go through. Please try again.');
   }
 
   private async simulate(source: Account, op: xdr.Operation) {
@@ -147,12 +157,12 @@ export class Network {
     return run;
   }
 
-  private async takeChannel(): Promise<Keypair> {
+  private async takeChannel(): Promise<number> {
     for (let tries = 0; tries < 150; tries += 1) {
-      const free = this.channels.filter((k) => !this.busy.has(k.publicKey()));
+      const free = [...this.channels.keys()].filter((i) => !this.busy.has(i));
       if (free.length) {
         const pick = free[Math.floor(Math.random() * free.length)];
-        this.busy.add(pick.publicKey());
+        this.busy.add(pick);
         return pick;
       }
       await wait(200);

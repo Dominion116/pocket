@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The server is built and tested too, but it is not published yet, so please do not use Pocket with real money.
+> Pocket is a work in progress. The website and every app screen work today with test money that is saved in your browser. A [separate test page](https://pocket-c9a.pages.dev/passkey/) already uses passkeys on the Stellar test network, but the app is not connected to it. The child’s wallet and the family contract are built and tested on the test network. The [server](https://pocket-c9a.pages.dev/docs/server/) that pays the network fees is online too, so please do not use Pocket with real money.
 
 ## Features
 
@@ -89,7 +89,7 @@ node scripts/try-family.mjs    # It checks allowance, chores, goals and lessons.
 
 ## Run the server
 
-The server is a small [Fastify](https://fastify.dev) app. It pays the network fees, creates wallets and makes demo families. You need Node.js 22.18 or newer, and the packages in `web` have to be installed first.
+The server runs at https://pocket-server.limbotech116.workers.dev. It pays the network fees, creates wallets and makes demo families. You need Node.js 22.18 or newer, and the packages in `web` have to be installed first.
 
 ```bash
 cd server
@@ -103,7 +103,7 @@ npm test          # It runs the quick tests, which do not use the network.
 > [!CAUTION]
 > `server/.env` holds a secret key. Git ignores the file, and it should stay on your computer.
 
-`npm run build` packs the server into `dist/server.cjs`, which runs on any host that has Node.js, and into `.vercel/output` for Vercel. A host needs the `SPONSOR_SECRET` and `ORIGINS` settings from `server/.env.example`. The [server docs](https://pocket-c9a.pages.dev/docs/server/) list every address and error.
+The server is hosted on Cloudflare Workers, and it works on the free plan. To publish your own copy, run `npx wrangler deploy` in `server`. Then save the key from `server/.env` with `npx wrangler secret put SPONSOR_SECRET`. The sites that may call the server are listed in `wrangler.jsonc`. `npm run build` also makes `dist/server.cjs`, which runs on any host that has Node.js. The [server docs](https://pocket-c9a.pages.dev/docs/server/) list every address and error.
 
 ## Project structure
 
@@ -123,6 +123,7 @@ server/
   src/pocket.ts         Creates contracts and decides which calls are paid for
   src/demo.ts           Makes the demo family
   src/app.ts            The addresses, limits and answers of the server
+  src/worker.ts         Runs the server on Cloudflare
   scripts/              Setup, the build and a check on testnet
 web/
   scripts/pages.mjs     Lists every page and writes its HTML file
