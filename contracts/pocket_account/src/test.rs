@@ -1,7 +1,7 @@
 extern crate std;
 use super::*;
 use soroban_sdk::{
-    testutils::{storage::Instance as _, Address as _, Events as _, Ledger as _},
+    testutils::{storage::Instance as _, Address as _, Events as _, Ledger as _, MuxedAddress as _},
     vec, IntoVal, InvokeError, MuxedAddress, Val,
 };
 use webauthn::testutils::Passkey;
@@ -198,7 +198,7 @@ fn child_can_only_transfer() {
         t.call(&t.token, "transfer", (me.clone(), shop.clone(), -1i128).into_val(env)),
         t.call(&t.token, "transfer", (other.clone(), shop.clone(), 1i128).into_val(env)),
         t.call(&t.token, "transfer", (me.clone(), shop.clone()).into_val(env)),
-        t.call(&t.token, "transfer", (me.clone(), MuxedAddress::new(shop.clone(), 5), 1i128).into_val(env)),
+        t.call(&t.token, "transfer", (me.clone(), MuxedAddress::generate(env), 1i128).into_val(env)),
         t.call(&other, "transfer", (me, shop, 1i128).into_val(env)), // This is another currency.
         Context::CreateContractHostFn(soroban_sdk::auth::CreateContractHostFnContext {
             executable: soroban_sdk::auth::ContractExecutable::Wasm(BytesN::from_array(env, &[0; 32])),
