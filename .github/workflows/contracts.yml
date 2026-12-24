@@ -1,7 +1,7 @@
 name: Contracts
 on:
-  push: { branches: [main], paths: ["contracts/**", ".github/workflows/contracts.yml"] }
-  pull_request: { paths: ["contracts/**", ".github/workflows/contracts.yml"] }
+  push: { branches: [main], paths: ["contracts/**", ".devcontainer/**", ".github/workflows/contracts.yml"] }
+  pull_request: { paths: ["contracts/**", ".devcontainer/**", ".github/workflows/contracts.yml"] }
 permissions: { contents: read }
 jobs:
   test:
@@ -9,6 +9,6 @@ jobs:
     defaults: { run: { working-directory: contracts } }
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32v1-none
+      - run: rustup update stable --no-self-update && rustup default stable && bash ../.devcontainer/setup.sh
       - run: cargo test --locked
-      - run: cargo build --locked --release --target wasm32v1-none
+      - run: stellar contract build --locked
