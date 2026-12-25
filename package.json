@@ -1,6 +1,7 @@
 {
   "name": "pocket",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "start": "npm --prefix web ci && npm --prefix web run demo",
     "test": "npm --prefix web ci && npm --prefix server ci && npm --prefix web run typecheck && npm --prefix server test",

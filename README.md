@@ -229,3 +229,7 @@ npx wrangler pages deploy dist --project-name pocket --branch main
 `pocket_family` holds the family pot and the children's savings. It pays allowance on time, pays for chores that a parent has approved, and keeps goals locked until they are reached. It also records lesson badges and saving streaks. Its [contract docs](https://pocket-c9a.pages.dev/docs/pocket-family/) explain what is public on the network.
 
 The server pays the network fees and creates wallets, but it never holds a family's passkeys. Names and payment requests are kept in an [encrypted notebook](https://pocket-c9a.pages.dev/docs/notebook/), because everything on Stellar is public. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+
+## Licence
+
+The code is available under the [MIT licence](LICENSE). The logos of other products, such as Stellar and USDC, belong to their owners and are not part of it.
