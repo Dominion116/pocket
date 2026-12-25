@@ -23,6 +23,10 @@ Pocket gives a child a wallet of their own, and a parent sets the rules for it. 
 > [!IMPORTANT]
 > Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
+## Who it is for
+
+Pocket is for parents of children aged about 8 to 16 who give pocket money and want it to teach something. Cash cannot be limited, tracked or saved with a promise, and many cards for children work in only a few countries. Pocket needs only a phone with a browser, and the parent stays in control.
+
 ## Try it in five minutes
 
 You do not need a passkey, a wallet or any money for this.
@@ -54,27 +58,72 @@ To use passkeys, [create your own family](https://pocket-c9a.pages.dev/app/#/sta
 - **Streaks:** Saving every week grows a streak from a seed into a tree.
 - **Lost phones:** A child can move to a new phone once a parent approves it.
 
-## Get started
+## How to run
 
-You need [Node.js](https://nodejs.org) 22.12 or newer.
+You need [Node.js](https://nodejs.org) 22.18 or newer. From the main folder, run one command:
 
 ```bash
-cd web
-npm install
-npm run dev
+npm start
 ```
 
-Vite prints a local address. Open `/app/` to try the parent and child screens with a sample family.
+It installs the packages, starts the site and opens a new demo family at `http://localhost:5173/app/#/demo`. The demo takes about half a minute, because it is created on the Stellar test network. You do not need any keys or settings, because the site uses the Pocket server that is already online.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | It starts the site and reloads it as you edit. |
-| `npm run build` | It checks the types and writes the site to `web/dist`. |
-| `npm run preview` | It serves the finished build on your computer. |
-| `npm run typecheck` | It checks the types without building. |
+| `npm start` | It runs the site and opens a demo family. |
+| `npm test` | It checks the types and runs the server tests. |
+| `npm run check:testnet` | It makes a new wallet and a new family on testnet and checks 45 rules and results. It takes about three minutes. |
 
-> [!TIP]
-> To see an approval from both sides, open Amara’s app and pay somebody new. Then change to Ngozi and open Requests.
+### Settings
+
+Every setting is optional unless you run your own server.
+
+| Setting | Used by | Purpose |
+| --- | --- | --- |
+| `VITE_SERVER` | `web` | The address of the Pocket server. Use `http://localhost:8787` for a server on your computer. |
+| `SITE_URL` | `web` | The address of the published site, for links and sharing images. |
+| `SPONSOR_SECRET` | `server` | The key that pays the network fees. `npm run setup` makes one, so you never have to share it. |
+| `ORIGINS` | `server` | The sites that may call the server. |
+| `PORT` | `server` | The port of the server. The default is 8787. |
+
+## What is finished and what is not
+
+**These parts work on the Stellar test network:**
+
+- The three contracts for families, children and parents
+- Creating a family with passkeys, adding children and moving a child to another phone
+- Allowance, chores, savings goals, limits, requests, freezing, lessons, badges and streaks
+- The server that pays the fees, and the encrypted notebook for names and requests
+
+**These parts are pretend, on purpose:**
+
+- The money is a demo dollar with no value. Nobody can pay real money in or take it out.
+- A demo family signs with open keys that are saved in the browser, so that you can try it without a passkey.
+- Shops do not exist yet. A practice address belongs to nobody.
+- The app also has a preview that runs only in the browser. It opens when you visit the app without choosing a family on Stellar, and it says so.
+
+**These parts are not done:**
+
+- No outside expert has reviewed the contracts.
+- A parent who loses their passkey cannot replace it yet.
+- Passkeys have been tested only with simulated ones in Chromium, and not on real phones. The rest of the app is also tested in Firefox and WebKit.
+- The lesson answers can be worked out from public data, so a bonus should stay small.
+
+## Check it on Stellar
+
+This is one family that `npm run check:testnet` made. The family contract is [`CDXRLA6W…FXW7K7`](https://stellar.expert/explorer/testnet/contract/CDXRLA6W2T7WSM4KZE25JZOOER66YAAZ5O5JMCBXSNXQIHVDR7FXW7K7), and the child's wallet is [`CB6ZTEHA…C3UGTD`](https://stellar.expert/explorer/testnet/contract/CB6ZTEHABXYF5FRGOCW2I6F4UPSBLRZCLCINQNRYXXGOCJN377C3UGTD).
+
+| What happened | Transaction |
+| --- | --- |
+| The parent added a child. | [`586311f8…dc9839`](https://stellar.expert/explorer/testnet/tx/586311f88f11bf900c3a96c2d0e4d4fa85e52c80904951b6d280ea655edc9839) |
+| The weekly allowance was paid. | [`8a2b4cb2…85dc98`](https://stellar.expert/explorer/testnet/tx/8a2b4cb269e8eaac967774fc712fbd5a2652702b01bb4c483dd8cbb99485dc98) |
+| The parent approved a chore, which paid the child. | [`21441270…704fb9`](https://stellar.expert/explorer/testnet/tx/21441270734f6bd61f7f4d14deb378218aad5188bd7fc08f056c752b6e704fb9) |
+| The child saved money in a goal. | [`d83a64a7…b0b331`](https://stellar.expert/explorer/testnet/tx/d83a64a737cbfb677cd2643483e78d6ee47e4b9a4d8b84f40755cf2fe8b0b331) |
+| The child reached the goal and took the money out. | [`4a073a66…3bd7b9`](https://stellar.expert/explorer/testnet/tx/4a073a66f365fd3e53cfa5b6b05cf3741d987c61a44502128976daf44c3bd7b9) |
+| The child passed a lesson and earned a badge. | [`6b003da2…681880`](https://stellar.expert/explorer/testnet/tx/6b003da2f8872e6b349ec049c69a8cb9a810780bb71056e1bec6e380c5681880) |
+| The parent froze the wallet. | [`917d8588…ebec64`](https://stellar.expert/explorer/testnet/tx/917d8588742f904f9489cd3e00ca54edb07c8d9f0bd966ed024fe21346ebec64) |
+
+A payment that breaks a rule is refused before it reaches the network, so it has no transaction. The same command shows each of those refusals and the error number behind it.
 
 ## Work on the contracts
 
@@ -98,7 +147,7 @@ The deploy script makes a throwaway account, funds it with free test money and w
 | `pocket_account` code | `dbf03b3c79bc69e5d13ccdfbe01c1deefe919db4a815d58990a641e979d2f32a` |
 | `pocket_family` code | `8297928ad50e348a207c54f1b26458612915baf45e521074db47105b319f0ebb` |
 
-Each person who uses the passkey test gets their own copy of `passkey_account`, each child will get their own copy of `pocket_account`, and each family will get their own copy of `pocket_family`.
+Each person who uses the passkey test gets their own copy of `passkey_account`, and so does each parent. Each child gets their own copy of `pocket_account`, and each family gets their own copy of `pocket_family`.
 
 The demo dollar has no value. Anybody can call `give` on the faucet to receive up to 100 of them at a time.
 
@@ -131,12 +180,13 @@ The server is hosted on Cloudflare Workers, and it works on the free plan. To pu
 ## Project structure
 
 ```text
+AGENTS.md               Short instructions for coding agents
 PRD.md                  The product requirements
 .devcontainer/          The setup for a GitHub Codespace
 contracts/
   faucet/               Gives away demo dollars for testing
   hello/                A small contract that needs approval, used for testing
-  passkey_account/      An account that one passkey controls, used for testing
+  passkey_account/      An account that one passkey controls, used by parents
   pocket_account/       A child's wallet, with limits, approved payees and freezing
   pocket_family/        A family's allowance, chores, goals, lessons and streaks
   webauthn/             The passkey check that both accounts share
@@ -171,8 +221,6 @@ cd web
 npm run build
 npx wrangler pages deploy dist --project-name pocket --branch main
 ```
-
-Set `SITE_URL` before you build if you host the site at another address, so that links and sharing images point to the right place.
 
 ## How it works on Stellar
 
