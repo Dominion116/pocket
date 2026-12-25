@@ -23,6 +23,16 @@ Pocket gives a child a wallet of their own, and a parent sets the rules for it. 
 > [!IMPORTANT]
 > Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
+## Screenshots
+
+These come from a demo family on the Stellar test network.
+
+![The home page of a child called Amara, with a balance of 24 dollars, a saving streak, badges and two goals](.github/images/child-home.png)
+
+| A child saves for a goal | A parent answers requests |
+| --- | --- |
+| ![Two savings goals. One is unlocked, and the other is locked at 18 of 30 dollars](.github/images/goals.png) | ![A request to pay somebody new and a finished chore, each with buttons to approve or refuse it](.github/images/parent-requests.png) |
+
 ## Who it is for
 
 Pocket is for parents of children aged about 8 to 16 who give pocket money and want it to teach something. Cash cannot be limited, tracked or saved with a promise, and many cards for children work in only a few countries. Pocket needs only a phone with a browser, and the parent stays in control.
