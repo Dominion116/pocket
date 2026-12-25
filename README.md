@@ -12,7 +12,7 @@ A wallet for children that a parent helps to control.
 ![Vite](https://img.shields.io/badge/Vite-8-0070e0?style=flat-square&logo=vite&logoColor=white)
 ![Network](https://img.shields.io/badge/Stellar-testnet-8a5a00?style=flat-square&logo=stellar&logoColor=white)
 
-[Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
+[Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [Demo video](https://youtu.be/YRdSp3mfiUA) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
 
 <img src="web/public/og.png" alt="Pip the pocket beside the words: Give your child their first wallet." width="720" />
 
@@ -22,6 +22,12 @@ Pocket gives a child a wallet of their own, and a parent sets the rules for it. 
 
 > [!IMPORTANT]
 > Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
+
+## Watch the demo
+
+[![Watch the Pocket demo video on YouTube](.github/images/demo-video.png)](https://youtu.be/YRdSp3mfiUA)
+
+The [video](https://youtu.be/YRdSp3mfiUA) is about two and a half minutes long. It was recorded on the Stellar test network with demo money. The waits for the network are sped up, and the voice is AI-generated.
 
 ## Screenshots
 
