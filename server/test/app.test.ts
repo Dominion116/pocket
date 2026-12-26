@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Address, Keypair, Operation, StrKey, xdr } from '@stellar/stellar-sdk';
+import { MemoryTally, Treasury } from '../src/treasury.ts';
 import { pretendPasskey } from '../../web/src/stellar/pretend.ts';
 import { buildApp } from '../src/app.ts';
 import { Busy, Network, Refused } from '../src/network.ts';
@@ -14,18 +15,20 @@ const network = new Network(Keypair.random().secret());
 /** A server whose network never leaves this file. It remembers what it was asked to send. */
 async function make(answer: () => Promise<{ hash: string; value: unknown }> = async () => ({ hash: 'abc', value: 5n })) {
   const sent: xdr.Operation[] = [];
+  const paid: [string, number][] = [];
   const fake = Object.assign(Object.create(network) as Network, {
     submit: (op: xdr.Operation) => { sent.push(op); return answer(); },
     deploy: async () => ({ hash: 'abc', value: null }),
     balance: async () => 50.5,
   });
-  const pocket = new Pocket(fake);
+  const treasury = Object.assign(new Treasury(fake, new MemoryTally()), { balance: async () => 50_000_000, pay: async (to: string, amount: number) => { paid.push([to, amount]); return { hash: 'abc', value: null }; } });
+  const pocket = new Pocket(fake, treasury);
   const kindOf = pocket.kindOf.bind(pocket);
   pocket.kindOf = async (a) => (a === FAMILY ? 'family' : a === WALLET ? 'wallet' : a === STRANGER ? undefined : kindOf(a));
   const app = buildApp(pocket, new MemoryNotebooks(), { origins: ['https://pocket.example'] });
   const ask = (path: string, init?: RequestInit, visitor = '1.1.1.1') => app(new Request(`http://localhost${path}`, init), visitor);
   const post = async (path: string, body: unknown, visitor?: string) => { const r = await ask(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }, visitor); return { status: r.status, body: await r.json() as any }; };
-  return { ask, sent, post };
+  return { ask, sent, post, paid };
 }
 
 const func = (contract: string, name: string, args: xdr.ScVal[] = []) => {
@@ -49,14 +52,14 @@ test('relays calls to Pocket contracts and sends large numbers as text', async (
   const done = await post('/relay', { func: func(FAMILY, 'fund', [cents(5)]), auth: [by(WALLET)] });
   assert.deepEqual(done, { status: 200, body: { hash: 'abc', value: '5' } });
   assert.equal((sent[0].body as xdr.OperationBodyInvokeHostFunction).invokeHostFunctionOp.auth.length, 1);
-  assert.equal((await post('/relay', { func: func(contracts.dollar, 'transfer'), auth: [byOld(WALLET)] })).status, 200);
-  assert.equal((await post('/relay', { func: func(contracts.faucet, 'give'), auth: [] })).status, 200);
+  assert.equal((await post('/relay', { func: func(contracts.usdc, 'transfer'), auth: [byOld(WALLET)] })).status, 200);
+  assert.equal((await post('/relay', { func: func(contracts.oldDollar, 'transfer'), auth: [] })).status, 200);
 });
 
 test('does not pay for anything else', async () => {
   const { post, sent } = await make();
   const upload = xdr.HostFunction.hostFunctionTypeUploadContractWasm(new Uint8Array(8)).toXdr('base64');
-  for (const f of [func(STRANGER, 'fund'), func(contracts.dollar, 'set_admin'), func(contracts.dollar, 'mint'), upload, 'AAAA']) {
+  for (const f of [func(STRANGER, 'fund'), func(contracts.usdc, 'set_admin'), func(contracts.usdc, 'mint'), upload, 'AAAA']) {
     const { status, body } = await post('/relay', { func: f, auth: [] });
     assert.deepEqual([status, body.error], [422, 'refused']);
   }
@@ -86,7 +89,7 @@ test('checks the details of a new family and wallet', async () => {
 
 test('says which contract refused a call and why', async () => {
   const { post } = await make(async () => { throw new Refused('A contract refused this call.', WALLET, 7); });
-  const { status, body } = await post('/relay', { func: func(contracts.dollar, 'transfer'), auth: [] });
+  const { status, body } = await post('/relay', { func: func(contracts.usdc, 'transfer'), auth: [] });
   assert.deepEqual([status, body.by, body.number], [422, 'wallet', 7]);
 });
 
@@ -106,6 +109,39 @@ test('limits each visitor separately', async () => {
   assert.deepEqual([last.status, last.body.error], [429, 'slow_down']);
   assert.equal((await post('/families', {}, '2.2.2.2')).status, 400);
   assert.equal((await post('/wallets', {})).status, 400); // Every address has its own limit.
+});
+
+test('gives USDC to families only, and stops at the limit for the day', async () => {
+  const { post, paid } = await make();
+  const give = (family: string, amount: unknown, visitor?: string) => post('/usdc', { family, amount }, visitor);
+  assert.deepEqual((await give(FAMILY, 5_000)).body, { hash: 'abc' });
+  for (const who of [WALLET, STRANGER]) assert.equal((await give(who, 100)).status, 422);
+  for (const wrong of [5_001, -1, 1.5, '100']) assert.equal((await give(FAMILY, wrong, '3.3.3.3')).status, 400);
+  assert.equal((await give(FAMILY, 0, '4.4.4.4')).status, 422);
+  let given = 1;
+  for (let i = 0; i < 120; i += 1) if ((await give(FAMILY, 5_000, `9.9.${i}.1`)).status === 200) given += 1;
+  assert.equal(given, 100); // The limit is 5,000 USDC a day, and each of these is 50.
+  assert.ok(paid.every(([to, amount]) => to === FAMILY && amount === 5_000));
+  const { status, body } = await give(FAMILY, 100, '5.5.5.5');
+  assert.deepEqual([status, /for today/.test(body.message)], [422, true]);
+});
+
+test('buys more USDC when it runs low, and waits for it only when it has to', async () => {
+  const steps: string[] = [];
+  const make = (left: number) => Object.assign(new Treasury(network, new MemoryTally()), {
+    balance: async () => left,
+    restock: async () => { await new Promise((done) => setTimeout(done, 5)); steps.push('bought'); },
+  });
+  await make(500_000).reserve(100);
+  assert.equal(steps.length, 0); // There is plenty left.
+  await make(50_000).reserve(100);
+  steps.push('reserved');
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(steps, ['reserved', 'bought']); // It is low, so the purchase happens in the background.
+  steps.splice(0);
+  await make(50).reserve(100);
+  steps.push('reserved');
+  assert.deepEqual(steps, ['bought', 'reserved']); // It is empty, so the family waits for the purchase.
 });
 
 test('keeps a notebook, and refuses a change that is based on an old page', async () => {
@@ -133,7 +169,7 @@ test('answers only the sites that are allowed, and reports its health', async ()
   assert.equal(await allowed('https://pocket.example'), 'https://pocket.example');
   assert.equal(await allowed('https://pocket.example', 'OPTIONS'), 'https://pocket.example');
   assert.equal(await allowed('https://other.example'), null);
-  assert.deepEqual(await (await ask('/health')).json(), { ok: true, sponsor: network.sponsor.publicKey(), xlm: 50, low: true });
+  assert.deepEqual(await (await ask('/health')).json(), { ok: true, sponsor: network.sponsor.publicKey(), xlm: 50, usdc: 500_000, low: true });
 });
 
 test('a pretend passkey signs the way that the contracts expect', async () => {

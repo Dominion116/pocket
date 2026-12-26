@@ -1,7 +1,7 @@
 // Shared helpers for the scripts that try the contracts on the Stellar test network.
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { Address, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, Asset, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 
 export const contracts = JSON.parse(readFileSync(new URL('../src/stellar/testnet.json', import.meta.url), 'utf8'));
 export const server = new rpc.Server('https://soroban-testnet.stellar.org');
@@ -53,6 +53,19 @@ async function send(op) {
   const done = await server.pollTransaction(hash, { attempts: 40 });
   if (done.status !== 'SUCCESS') throw new Error(`${hash} ended as ${done.status}.`);
   return { hash, value: done.returnValue && scValToNative(done.returnValue), instructions };
+}
+/** Buys testnet USDC for the script's own account with free test XLM, on the test network's exchange. */
+export async function buyUsdc(amount) {
+  const usdc = new Asset('USDC', contracts.usdcIssuer);
+  const tx = new TransactionBuilder(await server.getAccount(payer.publicKey()), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.changeTrust({ asset: usdc }))
+    .addOperation(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: '5000', destination: payer.publicKey(), destAsset: usdc, destAmount: String(amount), path: [] }))
+    .setTimeout(120).build();
+  tx.sign(payer);
+  const { hash } = await server.sendTransaction(tx);
+  const done = await server.pollTransaction(hash, { attempts: 40 });
+  if (done.status !== 'SUCCESS') throw new Error('The test network could not sell USDC.');
+  return { hash };
 }
 /** Puts a new copy of a contract on the network and returns its address. */
 export async function deploy(wasm, constructorArgs) {

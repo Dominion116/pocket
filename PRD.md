@@ -69,7 +69,7 @@ Gifts from relatives, school shop payments, mainnet, card issuing, anchors and f
 |---|---|
 | Contracts | Rust Soroban (`soroban-sdk`). Built and tested in a **GitHub Codespace**, never on the local PC. Stellar CLI for deployment |
 | Contracts (2) | `pocket_account`: the child's smart account (custom auth, limits, allow-list, freeze). `pocket_family`: allowance schedule, chores, goals, lessons, badges, streaks |
-| Token | Testnet USDC through its Stellar Asset Contract, or a Pocket demo dollar asset if testnet USDC is awkward |
+| Token | Testnet USDC from Circle, through its Stellar Asset Contract |
 | Frontend | React + Vite + TypeScript, `@stellar/stellar-sdk`, a passkey kit (for example `passkey-kit`, or our own WebAuthn plus secp256r1). Vanilla CSS with design tokens from the sample UI |
 | Backend | Minimal API in TypeScript: fee sponsoring and relaying with fee bumps, passkey account deployment, chore photo upload (optional), a demo seeder. Hosted on Cloudflare Workers with Durable Objects, without a framework because Fastify cannot run there |
 | Hosting | Frontend on Vercel or Cloudflare Pages |

@@ -5,6 +5,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { BASE_FEE, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import { NETWORK, Network } from '../src/network.ts';
+import { MemoryTally, Treasury, USDC } from '../src/treasury.ts';
 
 const file = new URL('../.env', import.meta.url);
 const saved = existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -29,4 +30,10 @@ if (missing.length) {
   const done = await network.rpc.pollTransaction(hash, { attempts: 30 });
   if (done.status !== 'SUCCESS') throw new Error('The channel accounts could not be created.');
 }
+// The sponsor has to agree to hold USDC once. Then it buys the first USDC with its test XLM.
+await network.submitClassic([Operation.changeTrust({ source: network.sponsor.publicKey(), asset: USDC })]);
+const treasury = new Treasury(network, new MemoryTally());
+const wanted = Number(process.argv[2] ?? 2_000);
+if ((await treasury.balance()) < wanted * 100) await treasury.restock(wanted * 100);
+console.log(`It holds ${Math.floor((await treasury.balance()) / 100)} USDC.`);
 console.log(`The sponsor is ${network.sponsor.publicKey()}. It has ${Math.floor(await network.balance())} test XLM and ${network.channels.length} channel accounts.`);

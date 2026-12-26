@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 
-/* All amounts are whole cents. This file runs the preview, which copies the rules of the contracts with test money in the browser. */
+/* All amounts are whole cents. This file runs the preview, which copies the rules of the contracts with pretend money in the browser. */
 /** Only a family on Stellar uses addresses, because the preview pays people by name. */
 export type Payee = { id: number; name: string; ok: boolean; address?: string };
 export type Goal = { id: number; name: string; target: number; saved: number; released: boolean };
@@ -20,7 +20,7 @@ export type Family = {
   parent: string; parentFace?: string; vault: number; bonus: number; children: Child[]; chores: Chore[]; requests: Request[]; log: Entry[]; nextId: number;
   toast: { id: number; text: string; bad?: boolean } | null;
   /** This is set when the family is on Stellar. `here` lists who can sign on this device, and `waiting` lists phones that a parent has not approved yet. */
-  live?: { busy: string; demo: boolean; family: string; here: string[]; waiting: string[] };
+  live?: { busy: string; demo: boolean; usdc: boolean; family: string; here: string[]; waiting: string[] };
 };
 
 export const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

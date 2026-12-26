@@ -9,8 +9,9 @@ import testnet from './testnet.json';
 const network = new rpc.Server('https://soroban-testnet.stellar.org');
 const NOBODY = StrKey.encodeEd25519PublicKey(new Uint8Array(32)); // Trial runs need a sender, but they never use it.
 const LEDGERS_VALID = 60; // An approval lasts for about five minutes.
-export const DOLLAR = testnet.dollar;
-export const FAUCET = testnet.faucet;
+export const USDC = testnet.usdc;
+/** Families that were made before 26 December 2026 use this demo dollar, which Pocket made for itself. */
+export const OLD_DOLLAR = testnet.oldDollar;
 
 export const address = (id: string) => new Address(id).toScVal();
 export const number = (n: number) => nativeToScVal(n, { type: 'u32' });
@@ -22,7 +23,7 @@ export const cents = (n: number) => nativeToScVal(BigInt(n) * 100_000n, { type: 
 const toCents = (n: bigint) => Number(n / 100_000n);
 
 /** Remembers which contract is which, so that an error can be explained. */
-const known = new Map<string, string>([[testnet.dollar, 'dollar'], [testnet.faucet, 'faucet']]);
+const known = new Map<string, string>([[USDC, 'dollar'], [OLD_DOLLAR, 'dollar']]);
 
 export const latestLedger = async () => (await network.getLatestLedger()).sequence;
 
@@ -76,14 +77,17 @@ type Raw = {
 const query = async <T,>(contract: string, name: string, args?: Record<string, unknown>) => (await network.queryContract<T>(contract, name, args)).result;
 const asText = (s: unknown) => (s instanceof Uint8Array ? new TextDecoder().decode(s) : String(s));
 
-export async function readFamily(family: string, wallets: string[]) {
+/** The currency of a family, which never changes. */
+export const currencyOf = async (family: string) => (await query<{ token: string }>(family, 'family')).token;
+
+export async function readFamily(family: string, wallets: string[], currency: string) {
   known.set(family, 'family');
   wallets.forEach((w) => known.set(w, 'wallet'));
   const [about, chores, ...children] = await Promise.all([
     query<Raw['family']>(family, 'family'),
     query<Raw['chore'][]>(family, 'chores'),
     ...wallets.map(async (id) => {
-      const [child, wallet, balance] = await Promise.all([query<Raw['child']>(family, 'child', { child: id }), query<Raw['wallet']>(id, 'wallet'), query<bigint>(DOLLAR, 'balance', { id })]);
+      const [child, wallet, balance] = await Promise.all([query<Raw['child']>(family, 'child', { child: id }), query<Raw['wallet']>(id, 'wallet'), query<bigint>(currency, 'balance', { id })]);
       return {
         address: id, balance: toCents(balance), limit: toCents(wallet.daily_limit), spent: toCents(wallet.spent_today), frozen: wallet.frozen, payees: wallet.payees, signer: new Uint8Array(wallet.child_signer),
         allowance: toCents(child.allowance.amount), nextPay: Number(child.allowance.next_at), badges: child.badges, streak: child.streak,
@@ -101,11 +105,11 @@ export type Happened = { id: string; at: string; tx: string; name: string; child
 const topic = (v: xdr.ScVal) => v.toXdr('base64');
 
 /** Reads what has happened since `cursor`, or since the ledger `from`. The network keeps events for about a week. */
-export async function readEvents(family: string, wallets: string[], from: number, cursor?: string): Promise<{ events: Happened[]; cursor: string }> {
+export async function readEvents(family: string, wallets: string[], currency: string, from: number, cursor?: string): Promise<{ events: Happened[]; cursor: string }> {
   const filters: rpc.Api.EventFilter[] = [
     { type: 'contract', contractIds: [family] },
     // One filter can watch up to five wallets, and a family has at most eight.
-    ...[wallets.slice(0, 5), wallets.slice(5, 10)].filter((some) => some.length).map((some) => ({ type: 'contract' as const, contractIds: [DOLLAR], topics: some.map((w) => [topic(nativeToScVal('transfer', { type: 'symbol' })), topic(address(w)), '*', '*']) })),
+    ...[wallets.slice(0, 5), wallets.slice(5, 10)].filter((some) => some.length).map((some) => ({ type: 'contract' as const, contractIds: [currency], topics: some.map((w) => [topic(nativeToScVal('transfer', { type: 'symbol' })), topic(address(w)), '*', '*']) })),
   ];
   const first = async () => ({ startLedger: Math.max(from, (await network.getHealth()).oldestLedger + 20), filters, limit: 200 });
   const events: Happened[] = [];

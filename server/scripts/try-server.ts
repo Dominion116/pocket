@@ -35,7 +35,7 @@ async function prepare(contract: string, name: string, args: xdr.ScVal[], signer
   }, run.latestLedger + 60, NETWORK)));
   return { func: hostFunction(op), auth: auth.map((a) => a.toXdr('base64')) };
 }
-const balance = async (id: string) => Number((await network.queryContract<bigint>(contracts.dollar, 'balance', { id })).result) / 1e7;
+const balance = async (id: string) => Number((await network.queryContract<bigint>(contracts.usdc, 'balance', { id })).result) / 1e7;
 
 // A family from nothing.
 const [parentKey, childKey] = await Promise.all([pretendPasskey(), pretendPasskey()]);
@@ -52,13 +52,17 @@ say(added.status === 200, 'A parent adds the child, and the server pays the fee.
 say((await ask('/relay', add)).status === 422, 'The same approval cannot be used twice.');
 const wrong = await prepare(family, 'add_child', [address(family)], childKey);
 say((await ask('/relay', wrong)).status === 422, 'A child cannot sign as the parent.');
-const gave = await ask('/relay', { func: hostFunction(Operation.invokeContractFunction({ contract: contracts.faucet, function: 'give', args: [address(wallet), cents(500)] })), auth: [] });
-say(gave.status === 200 && (await balance(wallet)) === 5, 'The faucet gives the child 5 demo dollars.');
-const pay = await ask('/relay', await prepare(contracts.dollar, 'transfer', [address(wallet), address(parent), cents(100)], childKey, 'Child'));
+const gave = await ask('/usdc', { family, amount: 2_000 });
+say(gave.status === 200 && (await balance(family)) === 20, 'The server gives a family 20 USDC.', gave.body.hash);
+say((await ask('/usdc', { family: wallet, amount: 100 })).status === 422, 'The server gives USDC only to families.');
+say((await ask('/usdc', { family, amount: 5_001 })).status === 400, 'The server gives no more than 50 USDC at a time.');
+const moved = await ask('/relay', await prepare(family, 'withdraw', [address(wallet), cents(500)], parentKey));
+say(moved.status === 200 && (await balance(wallet)) === 5, 'The parent sends the child 5 USDC from the pot.');
+const pay = await ask('/relay', await prepare(contracts.usdc, 'transfer', [address(wallet), address(parent), cents(100)], childKey, 'Child'));
 say(pay.status === 422 && pay.body.by === 'wallet' && pay.body.number === 6, 'The answer explains that a payee is new.', JSON.stringify(pay.body));
 const missing = await ask('/relay', { func: (await prepare(family, 'create_goal', [address(wallet), text('Boots'), cents(100)], childKey, 'Child')).func, auth: [] });
 say(missing.status === 422, 'A call without its approval is refused.', missing.body.message);
-const foreign = await ask('/relay', { func: hostFunction(Operation.invokeContractFunction({ contract: contracts.dollar, function: 'mint', args: [address(wallet), cents(1)] })), auth: [] });
+const foreign = await ask('/relay', { func: hostFunction(Operation.invokeContractFunction({ contract: contracts.usdc, function: 'mint', args: [address(wallet), cents(1)] })), auth: [] });
 say(foreign.status === 422, 'The server does not pay for other calls.');
 
 // Two demo families at once, because several people might press the button together.
@@ -74,7 +78,7 @@ for (const { status, body } of demos) {
   say(has === 24 && his === 8.5 && now.saved === 300_000_000n && now.pot === 640_000_000n, 'The money in the demo family is right.', `(Amara has ${has}, Tobi has ${his} and the pot has ${Number(now.pot) / 1e7})`);
   say(a.result.goals.length === 2 && a.result.badges.length === 1 && a.result.streak === 1 && chores.result.length === 3 && chores.result.filter((c: { submitted: boolean }) => c.submitted).length === 1, 'The demo family has goals, a badge, a streak and chores.');
   const amaraKey = await pretendPasskey(amara.secret);
-  const paid = await ask('/relay', await prepare(contracts.dollar, 'transfer', [address(amara.address), address(body.payees[0].address), cents(300)], amaraKey, 'Child'));
+  const paid = await ask('/relay', await prepare(contracts.usdc, 'transfer', [address(amara.address), address(body.payees[0].address), cents(300)], amaraKey, 'Child'));
   say(paid.status === 200, 'Amara can pay the corner shop with the key from the demo.', paid.body.hash ?? JSON.stringify(paid.body));
 }
 console.log(failures ? `${failures} checks failed.` : 'Every check passed.');

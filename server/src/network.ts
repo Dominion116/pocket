@@ -71,8 +71,8 @@ export class Network {
   }
 
   /** Runs a call without saving it, and returns the approvals that it needs. */
-  async approvalsFor(op: xdr.Operation): Promise<{ auth: Auth[]; until: number }> {
-    const run = await this.simulate(new Account(this.sponsor.publicKey(), '0'), op);
+  async approvalsFor(op: xdr.Operation, from = this.sponsor.publicKey()): Promise<{ auth: Auth[]; until: number }> {
+    const run = await this.simulate(new Account(from, '0'), op);
     return { auth: run.result?.auth ?? [], until: run.latestLedger + LEDGERS_VALID };
   }
 
@@ -145,6 +145,26 @@ export class Network {
     // An unconfirmed transaction might still go through, so sending it again could do the same thing twice.
     if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new Busy('The network has not confirmed the transaction yet.');
     throw new Busy('Something else changed at the same moment, so the call did not go through. Please try again.');
+  }
+
+  /** Sends ordinary operations that do not call a contract. The sponsor signs them and pays the fee. */
+  async submitClassic(ops: xdr.Operation[]): Promise<void> {
+    const channel = await this.takeChannel();
+    try {
+      const from = this.channels[channel];
+      const draft = new TransactionBuilder(await this.rpc.getAccount(from.publicKey()), { fee: String(FEE), networkPassphrase: NETWORK });
+      for (const op of ops) draft.addOperation(op);
+      const inner = draft.setTimeout(60).build();
+      inner.sign(from, this.sponsor);
+      const tx = TransactionBuilder.buildFeeBumpTransaction(this.sponsor, String(FEE), inner, NETWORK);
+      tx.sign(this.sponsor);
+      const sent = await this.rpc.sendTransaction(tx);
+      if (sent.status !== 'PENDING') throw new Busy('The network could not take this right now. Please try again in a moment.');
+      const done = await this.rpc.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1_000 });
+      if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Busy('The network did not complete this. Please try again in a moment.');
+    } finally {
+      this.busy.delete(channel);
+    }
   }
 
   private async simulate(source: Account, op: xdr.Operation) {

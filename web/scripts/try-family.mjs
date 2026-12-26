@@ -1,11 +1,11 @@
-// Tries a whole family on the Stellar test network with demo dollars.
+// Tries a whole family on the Stellar test network with Circle's testnet USDC.
 // It makes a parent, a child's wallet and a family contract, and then uses them together the way the app will.
 // Run it with: node scripts/try-family.mjs
 import { nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { lessons } from '../src/app/lessons.ts';
-import { address, allowed, approval, call, coins, contracts, deploy, finish, instructionLimit, payer, pretendPasskey, read, refused, say, server, sha256 } from './testnet.mjs';
+import { address, allowed, approval, buyUsdc, call, coins, contracts, deploy, finish, instructionLimit, payer, pretendPasskey, read, refused, say, server, sha256 } from './testnet.mjs';
 
-const { dollar, faucet, passkeyAccountWasm, pocketAccountWasm, pocketFamilyWasm } = contracts;
+const { usdc, passkeyAccountWasm, pocketAccountWasm, pocketFamilyWasm } = contracts;
 const [childKey, parentKey] = [pretendPasskey(), pretendPasskey()];
 const asChild = (p) => approval('Child', childKey.sign(p));
 const asParent = (p) => parentKey.sign(p); // The parent's own address is a plain passkey account.
@@ -21,8 +21,8 @@ const answers = (i, picks = lessons[i].questions.map((q) => q.right)) => bytes(s
 
 await server.fundAddress(payer.publicKey());
 const parent = await deploy(passkeyAccountWasm, [bytes(parentKey.publicKey)]);
-const family = await deploy(pocketFamilyWasm, [address(parent), address(dollar), xdr.ScVal.scvVec(lessons.map((_, i) => answers(i)))]);
-const amara = await deploy(pocketAccountWasm, [bytes(childKey.publicKey), bytes(parentKey.publicKey), address(dollar), coins(5), address(family)]);
+const family = await deploy(pocketFamilyWasm, [address(parent), address(usdc), xdr.ScVal.scvVec(lessons.map((_, i) => answers(i)))]);
+const amara = await deploy(pocketAccountWasm, [bytes(childKey.publicKey), bytes(parentKey.publicKey), address(usdc), coins(5), address(family)]);
 console.log('The parent is', parent, '\nThe family is', family, '\nThe child is ', amara);
 
 const most = { name: '', instructions: 0 };
@@ -31,12 +31,12 @@ const use = async (fn, args, sign) => {
   if (done.instructions > most.instructions) Object.assign(most, { name: fn, instructions: done.instructions });
   return done;
 };
-const has = async (id) => Number(await read(dollar, 'balance', { id })) / 1e7;
+const has = async (id) => Number(await read(usdc, 'balance', { id })) / 1e7;
 const kid = address(amara);
 const DAY = 86_400;
 
-await allowed('The faucet gives the parent 100 demo dollars.', () => call(faucet, 'give', [address(parent), coins(100)]));
-await refused('The faucet gives no more than 100 at a time.', 1, () => call(faucet, 'give', [address(parent), coins(101)]));
+await allowed('The script buys 100 testnet USDC.', () => buyUsdc(100));
+await allowed('The parent receives the USDC.', () => call(usdc, 'transfer', [address(payer.publicKey()), address(parent), coins(100)]));
 await allowed('The parent pays 50 into the family pot.', () => use('fund', [address(parent), coins(50)], asParent));
 await refused('A wrong passkey cannot add a child.', 'signature', () => use('add_child', [kid], wrongKey));
 await allowed('The parent adds a child.', () => use('add_child', [kid], asParent));

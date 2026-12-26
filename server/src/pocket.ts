@@ -3,12 +3,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Address, Operation, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { lessons } from '../../web/src/app/lessons.ts';
 import contracts from '../../web/src/stellar/testnet.json' with { type: 'json' };
+import { address } from './address.ts';
 import { Network, Refused, type Sent } from './network.ts';
+import type { Treasury } from './treasury.ts';
 
-export { contracts };
-export type Kind = 'parent' | 'wallet' | 'family' | 'dollar' | 'faucet' | 'hello';
+export { address, contracts };
+export type Kind = 'parent' | 'wallet' | 'family' | 'dollar' | 'hello';
 
-export const address = (id: string) => new Address(id).toScVal();
 export const bytes = (b: Uint8Array) => nativeToScVal(new Uint8Array(b));
 /** Turns whole cents into the seven decimal places that Stellar uses. */
 export const cents = (n: number) => nativeToScVal(BigInt(n) * 100_000n, { type: 'i128' });
@@ -21,15 +22,17 @@ export const answers = (lesson: number) => bytes(createHash('sha256').update(Uin
 const byWasm: Record<string, Kind> = { [contracts.passkeyAccountWasm]: 'parent', [contracts.pocketAccountWasm]: 'wallet', [contracts.pocketFamilyWasm]: 'family' };
 /** Shared contracts, with the only functions that the server pays for. */
 const shared: Record<string, { kind: Kind; only: string[] }> = {
-  [contracts.dollar]: { kind: 'dollar', only: ['transfer'] },
-  [contracts.faucet]: { kind: 'faucet', only: ['give'] },
+  [contracts.usdc]: { kind: 'dollar', only: ['transfer'] },
+  // Families that were made before 26 December 2026 still use Pocket's own demo dollar.
+  [contracts.oldDollar]: { kind: 'dollar', only: ['transfer'] },
   [contracts.hello]: { kind: 'hello', only: ['hello'] },
 };
 
 export class Pocket {
   readonly network: Network;
+  readonly treasury: Treasury;
   private kinds = new Map<string, Kind>();
-  constructor(network: Network) { this.network = network; }
+  constructor(network: Network, treasury: Treasury) { this.network = network; this.treasury = treasury; }
 
   /** Says which of Pocket's contracts an address is, or returns nothing for anything else. */
   async kindOf(id: string): Promise<Kind | undefined> {
@@ -77,7 +80,7 @@ export class Pocket {
     const [parent, family] = salts.map((s) => this.network.addressOf(s));
     await Promise.all([
       this.network.deploy(contracts.passkeyAccountWasm, salts[0], [bytes(parentKey)]),
-      this.network.deploy(contracts.pocketFamilyWasm, salts[1], [address(parent), address(contracts.dollar), xdr.ScVal.scvVec(lessons.map((_, i) => answers(i)))]),
+      this.network.deploy(contracts.pocketFamilyWasm, salts[1], [address(parent), address(contracts.usdc), xdr.ScVal.scvVec(lessons.map((_, i) => answers(i)))]),
     ]);
     return { parent, family };
   }
@@ -85,7 +88,7 @@ export class Pocket {
   /** Creates a child's wallet. The parent still has to add it to the family. */
   async createWallet(childKey: Uint8Array, parentKey: Uint8Array, family: string, dailyLimit: number) {
     const salt = randomBytes(32);
-    await this.network.deploy(contracts.pocketAccountWasm, salt, [bytes(childKey), bytes(parentKey), address(contracts.dollar), cents(dailyLimit), address(family)]);
+    await this.network.deploy(contracts.pocketAccountWasm, salt, [bytes(childKey), bytes(parentKey), address(contracts.usdc), cents(dailyLimit), address(family)]);
     return { wallet: this.network.addressOf(salt) };
   }
 }

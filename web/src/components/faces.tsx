@@ -1,6 +1,7 @@
 /** Small pictures for people, places and money. They are drawn for small sizes, so they stay still and have few details. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Book } from './art';
+import { Brand } from './brands';
 
 const ink = 'var(--art-ink)';
 /** Two eyes and a smile that can still be seen at 24 pixels. */
@@ -87,6 +88,8 @@ export function FacePicker({ value, onChange, label = 'Choose a character' }: { 
 export const PocketCoin = ({ size = 36 }: { size?: number }) => (
   <svg className="coin" width={size} height={size} viewBox="-50 -50 100 100" aria-hidden="true"><circle cx="4" cy="3" r="43" fill="var(--art-amber)" /><circle r="43" fill="var(--art-sun)" /><circle r="34" fill="none" stroke="var(--art-amber)" strokeWidth="4" /><path d="M-16-15H16V7L0 18-16 7z" fill="#fff" stroke="#fff" strokeWidth="7" strokeLinejoin="round" /><path d="M-9-6H9" stroke="var(--art-amber)" strokeWidth="5" strokeLinecap="round" strokeDasharray="4 7" /></svg>
 );
+/** The mark beside a large amount: the USDC logo for a family that uses USDC, and a Pocket coin for pretend money. */
+export const MoneyMark = ({ usdc }: { usdc?: boolean }) => (usdc ? <Brand name="usdc" size={36} /> : <PocketCoin />);
 /** A jar that fills up as a goal gets closer. `part` goes from 0 to 1. */
 export function SavingsJar({ part, size = 64 }: { part: number; size?: number }) {
   const level = 40 - Math.max(0, Math.min(1, part)) * 58;
