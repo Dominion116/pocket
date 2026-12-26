@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the contracts and puts them on the Stellar test network.
 # The website reads the addresses from web/src/stellar/testnet.json, which this script writes.
-# The account that pays is a throwaway one. It is made on first use and funded with free test money.
+# The account that pays is a throwaway one. It is made on first use and funded with free test XLM.
 # The test network is wiped from time to time. Run "FRESH=1 bash deploy.sh" after that happens.
 set -euo pipefail
 cd "$(dirname "$0")"

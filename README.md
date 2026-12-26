@@ -21,7 +21,7 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress, and it uses only testnet USDC, which has no real value. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
+> Pocket uses only testnet USDC, which has no real value. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
 ## Watch the demo
 
@@ -31,13 +31,15 @@ The [video](https://youtu.be/YRdSp3mfiUA) is about two and a half minutes long. 
 
 ## Screenshots
 
-These come from a demo family on the Stellar test network.
+These come from a demo family on the Stellar test network, and it pays with testnet USDC.
 
-![The home page of a child called Amara, with a balance of 24 dollars, a saving streak, badges and two goals](.github/images/child-home.png)
-
-| A child saves for a goal | A parent answers requests |
+| A child's home page | Savings goals |
 | --- | --- |
-| ![Two savings goals. One is unlocked, and the other is locked at 18 of 30 dollars](.github/images/goals.png) | ![A request to pay somebody new and a finished chore, each with buttons to approve or refuse it](.github/images/parent-requests.png) |
+| ![The home page of a child called Amara, with a balance of 24 dollars, the USDC logo, a saving streak, badges and two goals](.github/images/child-home.png) | ![Two savings goals. One is unlocked, and the other is locked at 18 of 30 dollars](.github/images/goals.png) |
+
+| Requests that wait for a parent | Activity for the whole family |
+| --- | --- |
+| ![A request to pay somebody new and two finished chores, each with buttons to approve or refuse it](.github/images/parent-requests.png) | ![A list of payments, chores, savings and allowances, each with an amount and a date that links to Stellar](.github/images/activity.png) |
 
 ## Who it is for
 
@@ -65,6 +67,7 @@ To use passkeys, [create your own family](https://pocket-c9a.pages.dev/app/#/sta
 
 ## Features
 
+- **Several children:** A family can have up to eight children, and each one has a separate wallet with separate rules.
 - **Allowance:** A parent chooses an amount and a day of the week.
 - **Chores:** A reward is paid only after a parent approves the job.
 - **Savings goals:** Money stays locked until the goal is met or a parent agrees to open it.
@@ -73,6 +76,7 @@ To use passkeys, [create your own family](https://pocket-c9a.pages.dev/app/#/sta
 - **Lessons:** Five short lessons with quizzes earn badges that are recorded on Stellar.
 - **Streaks:** Saving every week grows a streak from a seed into a tree.
 - **Lost phones:** A child can move to a new phone once a parent approves it.
+- **Activity:** Each entry links to its transaction on Stellar.
 
 ## How to run
 
@@ -151,7 +155,7 @@ cargo test        # It runs every contract test.
 bash deploy.sh    # It builds the contracts and puts them on testnet.
 ```
 
-The deploy script makes a throwaway account, funds it with free test money and writes the new addresses to `web/src/stellar/testnet.json`.
+The deploy script makes a throwaway account, funds it with free test XLM and writes the new addresses to `web/src/stellar/testnet.json`.
 
 | On testnet | Address or hash |
 | --- | --- |
@@ -166,7 +170,7 @@ Each person who uses the passkey test gets their own copy of `passkey_account`, 
 
 The server gives new families testnet USDC. It buys that USDC with free test XLM on the test network's exchange, and it gives out at most 5,000 a day.
 
-To check the rules on the test network with free test money, run these scripts. The second one needs Node.js 22.18 or newer.
+To check the rules with real transactions on the test network, run these scripts. They get free test XLM by themselves, and the second one uses it to buy testnet USDC.
 
 ```bash
 cd web
@@ -176,7 +180,7 @@ node scripts/try-family.mjs    # It checks allowance, chores, goals and lessons.
 
 ## Run the server
 
-The server runs at https://pocket-server.limbotech116.workers.dev. It pays the network fees, creates wallets and makes demo families. You need Node.js 22.18 or newer, and the packages in `web` have to be installed first.
+The server runs at https://pocket-server.limbotech116.workers.dev. It pays the network fees, creates wallets, gives new families testnet USDC and makes demo families. You need Node.js 22.18 or newer, and the packages in `web` have to be installed first.
 
 ```bash
 cd server
@@ -196,7 +200,7 @@ The server is hosted on Cloudflare Workers, and it works on the free plan. To pu
 
 ```text
 AGENTS.md               Short instructions for coding agents
-PRD.md                  The product requirements
+PRD.md                  What Pocket has to do, and what has been built
 .devcontainer/          The setup for a GitHub Codespace
 contracts/
   hello/                A small contract that needs approval, used for testing
@@ -243,7 +247,7 @@ npx wrangler pages deploy dist --project-name pocket --branch main
 
 `pocket_family` holds the family pot and the children's savings. It pays allowance on time, pays for chores that a parent has approved, and keeps goals locked until they are reached. It also records lesson badges and saving streaks. Its [contract docs](https://pocket-c9a.pages.dev/docs/pocket-family/) explain what is public on the network.
 
-The server pays the network fees and creates wallets, but it never holds a family's passkeys. Names and payment requests are kept in an [encrypted notebook](https://pocket-c9a.pages.dev/docs/notebook/), because everything on Stellar is public. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
+The server pays the network fees, creates wallets and gives new families testnet USDC, but it never holds a family's passkeys. Names and payment requests are kept in an [encrypted notebook](https://pocket-c9a.pages.dev/docs/notebook/), because everything on Stellar is public. You can read more in the [architecture docs](https://pocket-c9a.pages.dev/docs/architecture/).
 
 ## Licence
 

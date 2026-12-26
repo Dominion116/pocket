@@ -1,147 +1,104 @@
 # Pocket: product requirements
 
-**Pocket**: a passkey wallet for children's pocket money on Stellar, co-controlled by a parent. It covers allowance, chores, savings goals, spending limits, and money lessons with badges and streaks.
+**Pocket** is a wallet for children's pocket money on Stellar. A parent helps to control it. It covers allowance, chores, savings goals, spending limits, and short money lessons with badges and streaks.
 
-- **Hackathon:** Stellar Hacks: Full Orbit (DoraHacks). Submissions close **29 December 2026, 20:00 UTC**.
-- **Requirements:** a public repo with run instructions, and a deployment on Stellar testnet that judges can verify. Recheck the official page in a browser for whether a video is needed and for prize eligibility.
-
----
+- **Status:** everything under "Must have" is built and runs on the Stellar test network. This document was last updated on 26 December 2026.
+- **Hackathon:** Stellar Hacks: Full Orbit on DoraHacks. Submissions close on 29 December 2026.
 
 ## 1. Problem and pitch
 
-Parents across Africa, Latin America and Asia give pocket money in cash, so children learn nothing about digital money, saving or limits. Kids' money apps such as Greenlight and GoHenry are card products locked to one country.
+Many families give pocket money in cash, so children get little practice with digital money, saving or limits. Many cards for children work in only a few countries.
 
-Pocket gives a child their own wallet, which a parent co-controls, with:
-- an allowance that arrives on a schedule
-- chores that pay once approved
-- savings goals that lock until they're reached
-- spending limits the contract enforces, not the app
-- lessons, badges and streaks that make good habits fun
+Pocket gives a child their own wallet, which a parent helps to control. It has:
 
-**Why Stellar:** the rules are enforced by Soroban custom account authorization (`__check_auth`), and passkeys are supported through secp256r1 verification. Fees are sponsored, so children never need XLM, and USDC payments are cheap enough for 50-cent pocket money.
+- an allowance that arrives every week
+- chores that pay once a parent approves them
+- savings goals that stay locked until they are reached
+- spending limits that the contract enforces, and not only the app
+- lessons, badges and streaks that make good habits enjoyable
+
+**Why Stellar:** a contract can check each payment before it happens through `__check_auth`. Stellar can also verify the signatures that passkeys make. The server pays the fees, so children never need XLM, and payments of 50 cents make sense.
 
 ## 2. Users
 
 | User | Needs |
-|---|---|
-| Parent | Set the allowance and limits, approve chores and new payees, see all activity |
-| Child (8 to 16) | See their balance, do chores, save toward goals, earn badges, pay people |
-| Judge | Try the full loop on testnet in under 3 minutes |
+| --- | --- |
+| Parent | To set the allowance and limits, approve chores and new payees, and see all activity |
+| Child, about 8 to 16 | To see a balance, do chores, save toward goals, earn badges and pay people |
+| Judge or first visitor | To try the whole loop on the test network in about five minutes, without a passkey |
 
 ## 3. Scope
 
 ### Must have
-1. **Onboarding with passkeys.**
-   - The parent creates a family. A Pocket smart account is deployed for each child, with signers: child passkey and parent passkey.
-   - Fees are sponsored, so no seed phrases and no XLM are needed.
-2. **Allowance.**
-   - The parent sets an amount and interval (weekly).
-   - The parent funds the allowance vault. Anyone, such as a keeper or the app on open, can trigger a payout that is due, and the contract checks the schedule.
-3. **Chores.**
-   - The parent posts a chore with a reward, and the child marks it done.
-   - The parent approves, which releases the reward, or rejects it.
-4. **Savings goals.**
-   - The child creates a goal (name, target, emoji) and moves money into it.
-   - Goal money is locked until the target is reached, or until the parent approves an early unlock.
-5. **Spending limits and approvals** (the add-on you chose). The child account's `__check_auth` enforces:
-   - a daily spending limit
-   - payees on an allow-list go through at once
-   - a new payee, or an amount over the limit, needs the parent's co-signature
-   - the parent can freeze the account
-6. **Badges, streaks and lessons** (the add-on you chose).
-   - 5 short money lessons (needs vs wants, saving, scams, interest, budgeting), each with a 3-question quiz.
-   - Passing a lesson earns a badge. Badges are on-chain records in the Pocket contract, not tradeable.
-   - The parent can attach a bonus reward to a lesson.
-   - Streaks: weeks in a row with savings added and no limit breach, shown as a streak counter and levels.
-7. **Activity feed** for parent and child, read from contract events.
-8. **Testnet deployment** with the contract IDs in the README and a seeded demo family for judges.
 
-### Should have, if time allows
-- Parent match on goals (for example +50% when a goal completes).
-- A "try as judge" button that opens a ready-made demo family.
+All of these are done.
 
-### Won't do this week
-Gifts from relatives, school shop payments, mainnet, card issuing, anchors and fiat on-ramps, real yield.
+1. **Starting with passkeys.** A parent creates a family with one passkey for themselves and one for the child. Nobody needs a secret phrase or XLM.
+2. **Allowance.** A parent chooses an amount and a day. Anybody can trigger a payment that is due, and the contract checks the schedule.
+3. **Chores.** A parent posts a chore with a reward, the child marks it as done, and the parent approves it or sends it back.
+4. **Savings goals.** The money is locked until the target is reached or a parent opens the goal early.
+5. **Limits and approvals.** Approved payees can be paid at once within a daily limit. Anything else needs a parent, and a parent can freeze the wallet.
+6. **Lessons, badges and streaks.** There are five lessons with three questions each. Badges are recorded in the family contract, and a parent can add a bonus.
+7. **Activity.** The list is built from contract events, and each entry links to its transaction.
+8. **A demo family.** Anybody can open one in about half a minute.
+
+### Added along the way
+
+- A family can have up to eight children.
+- A child can move to another phone once a parent approves it, which also covers a lost phone.
+- Names and payment requests are kept in an encrypted notebook, because everything on Stellar is public.
+- Everybody in a family has a character that a parent can choose.
+- The currency is Circle's USDC on the test network. The first version used a demo dollar.
+
+### Not built
+
+- A parent cannot replace a lost passkey yet.
+- A parent does not yet add money to a goal when it is reached.
+- Real money, the main Stellar network, bank transfers, cards and gifts from relatives are outside the scope of this version.
 
 ## 4. Tech stack
 
-| Layer | Choice |
-|---|---|
-| Contracts | Rust Soroban (`soroban-sdk`). Built and tested in a **GitHub Codespace**, never on the local PC. Stellar CLI for deployment |
-| Contracts (2) | `pocket_account`: the child's smart account (custom auth, limits, allow-list, freeze). `pocket_family`: allowance schedule, chores, goals, lessons, badges, streaks |
-| Token | Testnet USDC from Circle, through its Stellar Asset Contract |
-| Frontend | React + Vite + TypeScript, `@stellar/stellar-sdk`, a passkey kit (for example `passkey-kit`, or our own WebAuthn plus secp256r1). Vanilla CSS with design tokens from the sample UI |
-| Backend | Minimal API in TypeScript: fee sponsoring and relaying with fee bumps, passkey account deployment, chore photo upload (optional), a demo seeder. Hosted on Cloudflare Workers with Durable Objects, without a framework because Fastify cannot run there |
-| Hosting | Frontend on Vercel or Cloudflare Pages |
-| Network | Stellar testnet, funded by Friendbot |
+| Part | Choice |
+| --- | --- |
+| Contracts | Rust and the Soroban SDK, built and deployed with the Stellar CLI |
+| Money | Circle's USDC on the Stellar test network |
+| App and website | React, Vite and TypeScript, with plain CSS and design tokens |
+| Passkeys | WebAuthn in the browser, without a wallet kit |
+| Server | TypeScript on Cloudflare Workers with Durable Objects, without a framework |
+| Hosting | Cloudflare Pages for the site and Cloudflare Workers for the server |
+| Network | The Stellar test network |
 
-Local checks only: typecheck with a sibling project's TypeScript. No installs, builds or dev servers locally; Codespaces does the heavy work.
+## 5. Contracts
 
-## 5. Contracts in more detail
+**`pocket_account`** is a child's wallet, and each child has one.
 
-**`pocket_account`** (one per child)
-- Storage: `child_signer` and `parent_signer` (secp256r1 public keys), `daily_limit`, `spent_today` with its day index, `allowlist`, `frozen`.
-- `__check_auth`:
-  - The parent's signature alone can do anything.
-  - The child's signature alone allows token transfers to allow-listed payees within the daily limit, and calls to `pocket_family` (chores, goals, lessons).
-  - Everything else needs both signatures.
-- Admin functions (parent only): `set_limit`, `allow` / `disallow`, `freeze` / `unfreeze`.
+- It stores the child's and the parent's public keys, the daily limit, what was spent today, the approved payees and whether the wallet is frozen.
+- The parent's signature alone can approve anything.
+- The child's signature alone can pay approved payees within the daily limit. It can also use the child's functions in the family contract.
+- Only a parent can change the limit, the payees, the child's key or the frozen state.
 
-**`pocket_family`** (one per family)
-- Allowance: `set_allowance(child, amount, period)` and `pay_allowance(child)`, which anyone can call once it's due.
-- Chores: `post_chore`, `submit_chore`, `approve_chore`, `reject_chore`.
-- Goals: `create_goal`, `deposit_goal`, `withdraw_goal`. Withdrawing needs the target to be met or the parent's approval.
-- Lessons: `complete_lesson(child, lesson_id, answers_hash)`. Answers are checked against stored answer hashes, then a badge and any bonus are granted.
-- Streaks: updated on goal deposits, and reset after a week with no saving.
-- An event on every action, which feeds the activity feed.
+**`pocket_family`** holds a family's shared money and rules, and each family has one.
 
-Tests: unit tests for every rule, including the auth paths (child alone, parent alone, both, frozen, over the limit).
+- It keeps the children's savings apart from the family pot. Allowance, chores and bonuses are paid from the pot.
+- It handles allowance, chores, goals, lessons, badges and streaks.
+- Every action publishes an event, which feeds the activity list.
+
+**`passkey_account`** is a parent's address. One passkey controls it.
+
+Every rule has a unit test. Two scripts also check the rules with real transactions on the test network.
 
 ## 6. Screens
 
-The theme and design come from the sample UI the user will provide. Until it arrives, this section lists screens only.
+- **Parent:** the family home, each child's page, allowance, chores, requests, activity and adding a child
+- **Child:** home, paying someone, goals, chores, and lessons with badges
+- **Shared:** the landing page, choosing a person, creating a family, opening a demo family, joining from another phone, and the docs
 
-**Parent app**
-- Family home: children, their balances and pending approvals.
-- Child detail: limits, allow-list, freeze.
-- Allowance settings.
-- Chores: create, then approve or reject.
-- Activity.
+## 7. Risks
 
-**Child app**
-- Home: balance, streak, next allowance, goals.
-- Goals: create and deposit, with progress.
-- Chores: do and submit.
-- Pay someone.
-- Lessons and badges.
-
-**Shared**
-- Landing page with "try demo".
-- Passkey sign-in.
-- A "request approval" sheet on the child's side, and a matching approval inbox for the parent.
-
-## 7. Plan (one phase at a time; stop and report after each)
-
-| Phase | Day | Output |
-|---|---|---|
-| 1 | 23 Dec | Repo scaffold, Codespace set up, hello contract on testnet, passkey sign-in spike |
-| 2 | 24 Dec | `pocket_account` with custom auth and limits, plus tests |
-| 3 | 25 Dec | `pocket_family`: allowance, chores, goals, lessons, streaks, plus tests. Deploy to testnet |
-| 4 | 26 Dec | Minimal API (sponsoring, account deploy, demo seeder) |
-| 5 | 26 to 27 Dec | Frontend from the sample UI: parent and child flows |
-| 6 | 28 Dec | Lessons content, badges, polish, demo family, README with contract IDs |
-| 7 | 29 Dec (before 20:00 UTC) | Video if required, submission on DoraHacks |
-
-## 8. Risks
-
-- **Passkey plus custom auth is the hardest part.** Spike it in phase 1. Fallback: Freighter for the parent, passkey for the child only.
-- **Testnet USDC availability.** Fallback: our own demo asset.
-- **Soroban resource limits on `__check_auth`.** Keep the rules simple.
-- **Testnet reset.** Keep a redeploy script.
-- **Time.** Lessons content is cut down to 3 if needed.
-
-## 9. Open questions
-
-- Sample UI files: waiting for the user to provide them.
-- Project name: keep "Pocket"?
-- Solo or team? This affects the DoraHacks submission.
+| Risk | What we do about it |
+| --- | --- |
+| A contract has a mistake | Every rule is tested, and Pocket uses only testnet USDC. An outside review has to come before real money. |
+| The test network is wiped | `contracts/deploy.sh` and `npm run setup` in `server` set everything up again. |
+| The testnet USDC runs out | The server buys more by itself and gives out at most 5,000 a day. |
+| A child renames a payee in the notebook | Each request shows part of the address, and a parent should check it. |
+| A child looks up the quiz answers | The answers can be worked out from public data, so a bonus should stay small. |
