@@ -17,7 +17,7 @@ To start the site without opening a browser, run `npm --prefix web ci` and then 
 ## Where things are
 
 - `contracts/` holds the Soroban contracts in Rust. `pocket_account` is a child's wallet, `pocket_family` holds the rules and savings of a family, and `passkey_account` is a parent's account.
-- `server/` pays the network fees and creates wallets. It runs on Cloudflare Workers, and `npm run dev` runs it on a computer.
+- `server/` pays the network fees, creates wallets and gives new families testnet USDC, which `src/treasury.ts` buys. It runs on Cloudflare Workers, and `npm run dev` runs it on a computer.
 - `web/` is the site and the app. `src/app/live.tsx` turns actions into contract calls, and `src/app/state.ts` runs the preview in the browser.
 
 ## Things to know
