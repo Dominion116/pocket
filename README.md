@@ -122,7 +122,7 @@ Every setting is optional unless you run your own server.
 
 - No outside expert has reviewed the contracts.
 - A parent who loses their passkey cannot replace it yet.
-- Passkeys have been tested only with simulated ones in Chromium, and not on real phones. The rest of the app is also tested in Firefox and WebKit.
+- A family with passkeys works on an Android phone with Chrome. Passkeys have not been tested on an iPhone yet. The rest of the app is also tested in Firefox and WebKit, the engine that Safari uses.
 - The lesson answers can be worked out from public data, so a bonus should stay small.
 
 ## Check it on Stellar
