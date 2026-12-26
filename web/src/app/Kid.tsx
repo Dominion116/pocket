@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon } from '../components/ui';
 import { days, goalOpen, judge, leftToday, levelOf, money, nextLevel, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
 import { lessons } from './lessons';
-import { Payee, PocketCoin, SavingsJar } from '../components/faces';
+import { Payee, MoneyMark, SavingsJar } from '../components/faces';
 import { isAddress } from '../stellar/address';
 import { AddressField, Card, Empty, EntryRow, focusBad, Meter, Screen, Sheet, Text } from './shared';
 
@@ -14,7 +14,7 @@ function Home({ c, base }: P) {
   const log = s.log.filter((e) => e.childId === c.id).slice(0, 4);
   return (
     <Screen title={`Hello, ${c.name}.`} lede={c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'You do not have an allowance yet.'}>
-      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum with-coin"><PocketCoin />{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
+      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'Your wallet is frozen at' : 'You have'}</p><p className="big tnum with-coin"><MoneyMark usdc={s.live?.usdc} />{money(c.balance)}</p><p>You can spend {money(leftToday(c))} more today.</p></div><ButtonLink small tone="quiet" href={`${base}/pay`}>Pay someone</ButtonLink></div>
       <div className="stats"><Card><Glyph icon="star" tone="sun" /><p className="title-lg">{weeks} {weeks === 1 ? 'week' : 'weeks'}</p><p className="small subtle">{!weeks ? 'Save this week to plant your first seed.' : next ? `Your streak is a ${levelOf(weeks)!.toLowerCase()}. Reach ${next[0]} weeks to grow a ${next[1].toLowerCase()}.` : 'Your streak has grown into a tree.'}</p></Card><Card><Glyph icon="book" tone="blue" /><p className="title-lg">{c.badges.length} of {lessons.length}</p><p className="small subtle">These are the badges you have earned.</p></Card></div>
       <Card title="Your goals" action={<a className="textlink" href={`${base}/goals`}>See your goals</a>}>{c.goals.length ? c.goals.slice(0, 2).map((g) => <div className="mini" key={g.id}><p><b>{g.name}</b><span className="tnum">{money(g.saved)} of {money(g.target)}</span></p><Meter value={g.saved} max={g.target} label={g.name} /></div>) : <p className="subtle">You have not made a goal yet.</p>}</Card>
       <Card title="What happened lately">{log.length ? <ul className="list">{log.map((e) => <EntryRow e={e} key={e.id} />)}</ul> : <p className="subtle">Your payments and rewards will appear here.</p>}</Card>

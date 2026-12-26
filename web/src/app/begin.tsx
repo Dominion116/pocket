@@ -23,7 +23,7 @@ export function DemoSetup() {
     openDemo(practiceAddress()).then(() => go('/')).catch((e) => setBad(explain(e))).finally(() => { busy.current = false; });
   };
   useEffect(() => { document.title = 'Open a demo family | Pocket'; begin(); const t = setInterval(() => setStep((n) => Math.min(n + 1, 3)), 7000); return () => clearInterval(t); }, []);
-  const steps = ['We are creating a parent, a family and two wallets.', 'We are adding demo money and approved payees.', 'We are posting chores and setting the allowance.', 'We are filling the goals. This is almost done.'];
+  const steps = ['We are creating a parent, a family and two wallets.', 'We are adding testnet USDC and approved payees.', 'We are posting chores and setting the allowance.', 'We are filling the goals. This is almost done.'];
   return (
     <main className="gate" id="main" ref={scene}><Logo />
       <svg className="scene" viewBox="-150 -140 300 310" aria-hidden="true"><Pip /></svg>

@@ -21,13 +21,13 @@ A wallet for children that a parent helps to control.
 Pocket gives a child a wallet of their own, and a parent sets the rules for it. Children earn an allowance, get paid for chores, save toward goals and learn about money. Payments that break a rule wait for a parent.
 
 > [!IMPORTANT]
-> Pocket is a work in progress, and it uses only test money. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
+> Pocket is a work in progress, and it uses only testnet USDC, which has no real value. The app works with real contracts on the Stellar test network, and it also has a preview that runs only in your browser. No outside expert has reviewed the contracts, so please do not use Pocket with real money.
 
 ## Watch the demo
 
 [![Watch the Pocket demo video on YouTube](.github/images/demo-video.png)](https://youtu.be/YRdSp3mfiUA)
 
-The [video](https://youtu.be/YRdSp3mfiUA) is about two and a half minutes long. It was recorded on the Stellar test network with demo money. The waits for the network are sped up, and the voice is AI-generated.
+The [video](https://youtu.be/YRdSp3mfiUA) is about two and a half minutes long. It was recorded on the Stellar test network before Pocket moved to USDC, so it says "demo dollars". The waits for the network are sped up, and the voice is AI-generated.
 
 ## Screenshots
 
@@ -113,7 +113,7 @@ Every setting is optional unless you run your own server.
 
 **These parts are pretend, on purpose:**
 
-- The money is a demo dollar with no value. Nobody can pay real money in or take it out.
+- The money is Circle's USDC on the Stellar test network. It works like real USDC, but it has no real value, and nobody can pay real money in or take it out.
 - A demo family signs with open keys that are saved in the browser, so that you can try it without a passkey.
 - Shops do not exist yet. A practice address belongs to nobody.
 - The app also has a preview that runs only in the browser. It opens when you visit the app without choosing a family on Stellar, and it says so.
@@ -127,17 +127,17 @@ Every setting is optional unless you run your own server.
 
 ## Check it on Stellar
 
-This is one family that `npm run check:testnet` made. The family contract is [`CDXRLA6W…FXW7K7`](https://stellar.expert/explorer/testnet/contract/CDXRLA6W2T7WSM4KZE25JZOOER66YAAZ5O5JMCBXSNXQIHVDR7FXW7K7), and the child's wallet is [`CB6ZTEHA…C3UGTD`](https://stellar.expert/explorer/testnet/contract/CB6ZTEHABXYF5FRGOCW2I6F4UPSBLRZCLCINQNRYXXGOCJN377C3UGTD).
+This is one family that `npm run check:testnet` made. It pays with testnet USDC. The family contract is [`CCZJM5T4…UM4CV7`](https://stellar.expert/explorer/testnet/contract/CCZJM5T4TIC25CZKCCSCSVVWSS5625TWAIX75YDO5SKU6HS6EVUM4CV7), and the child's wallet is [`CDVHHCT4…MVNPCV`](https://stellar.expert/explorer/testnet/contract/CDVHHCT4QGUYHW6NZMKGP5XO3ULWISG6K7DZIZ2GAAKR35DRGEMVNPCV).
 
 | What happened | Transaction |
 | --- | --- |
-| The parent added a child. | [`586311f8…dc9839`](https://stellar.expert/explorer/testnet/tx/586311f88f11bf900c3a96c2d0e4d4fa85e52c80904951b6d280ea655edc9839) |
-| The weekly allowance was paid. | [`8a2b4cb2…85dc98`](https://stellar.expert/explorer/testnet/tx/8a2b4cb269e8eaac967774fc712fbd5a2652702b01bb4c483dd8cbb99485dc98) |
-| The parent approved a chore, which paid the child. | [`21441270…704fb9`](https://stellar.expert/explorer/testnet/tx/21441270734f6bd61f7f4d14deb378218aad5188bd7fc08f056c752b6e704fb9) |
-| The child saved money in a goal. | [`d83a64a7…b0b331`](https://stellar.expert/explorer/testnet/tx/d83a64a737cbfb677cd2643483e78d6ee47e4b9a4d8b84f40755cf2fe8b0b331) |
-| The child reached the goal and took the money out. | [`4a073a66…3bd7b9`](https://stellar.expert/explorer/testnet/tx/4a073a66f365fd3e53cfa5b6b05cf3741d987c61a44502128976daf44c3bd7b9) |
-| The child passed a lesson and earned a badge. | [`6b003da2…681880`](https://stellar.expert/explorer/testnet/tx/6b003da2f8872e6b349ec049c69a8cb9a810780bb71056e1bec6e380c5681880) |
-| The parent froze the wallet. | [`917d8588…ebec64`](https://stellar.expert/explorer/testnet/tx/917d8588742f904f9489cd3e00ca54edb07c8d9f0bd966ed024fe21346ebec64) |
+| The parent added a child. | [`15cea9e7…958015`](https://stellar.expert/explorer/testnet/tx/15cea9e78526d13a45b5466e5eb3fdc0c82775329173e106094bd00883958015) |
+| The weekly allowance was paid. | [`8d1a31cb…95aedd`](https://stellar.expert/explorer/testnet/tx/8d1a31cb15915288a3507c34b609ad4bbeac832388d4016dccfd69742d95aedd) |
+| The parent approved a chore, which paid the child. | [`a10f959c…2d2105`](https://stellar.expert/explorer/testnet/tx/a10f959c678461bf354ff8ae478ddc83560f7761553b05e5681b57a57f2d2105) |
+| The child saved money in a goal. | [`d583ef2b…815bdd`](https://stellar.expert/explorer/testnet/tx/d583ef2b775403476f89c2c14bbe467ea0db3459953792136a54976f49815bdd) |
+| The child reached the goal and took the money out. | [`1a30c1c9…d3715f`](https://stellar.expert/explorer/testnet/tx/1a30c1c9cf614b317900ccd4e165cd2650af50661baee9f4531e282b6ad3715f) |
+| The child passed a lesson and earned a badge. | [`b57cd4fc…f7dd84`](https://stellar.expert/explorer/testnet/tx/b57cd4fcc4faf88e332888586dd0b8c59d3310a123c3e9bb10fe22807bf7dd84) |
+| The parent froze the wallet. | [`4c4bfee0…9440f6`](https://stellar.expert/explorer/testnet/tx/4c4bfee0546402538af7223949829322d974639a2ef78a930d03ec0d159440f6) |
 
 A payment that breaks a rule is refused before it reaches the network, so it has no transaction. The same command shows each of those refusals and the error number behind it.
 
@@ -157,15 +157,14 @@ The deploy script makes a throwaway account, funds it with free test money and w
 | --- | --- |
 | Server | [pocket-server.limbotech116.workers.dev](https://pocket-server.limbotech116.workers.dev/health) |
 | `hello` contract | [`CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75`](https://stellar.expert/explorer/testnet/contract/CAIHTW52NRE46ZVIEWY36HNGKU63PIZLS5SF3LRTCVIVNRQASNTDZO75) |
-| Demo dollar | [`CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD`](https://stellar.expert/explorer/testnet/contract/CBSGVEKE3CVZVHFR7X7KKDSAMVW6VWWLWHP7Y5STS5TTJSUCZCGM2CVD) |
-| `faucet` contract | [`CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS`](https://stellar.expert/explorer/testnet/contract/CBRH45YFQECD5HGI527DJN6H2DOI43SXV5ITZ3TVOLKNVXBLBJECYZNS) |
+| USDC from Circle | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | `passkey_account` code | `fd79d22c18640ea64194d24a7eb90f39a70e9afc02bf76fcffe1f67840a3ec0f` |
 | `pocket_account` code | `dbf03b3c79bc69e5d13ccdfbe01c1deefe919db4a815d58990a641e979d2f32a` |
 | `pocket_family` code | `8297928ad50e348a207c54f1b26458612915baf45e521074db47105b319f0ebb` |
 
 Each person who uses the passkey test gets their own copy of `passkey_account`, and so does each parent. Each child gets their own copy of `pocket_account`, and each family gets their own copy of `pocket_family`.
 
-The demo dollar has no value. Anybody can call `give` on the faucet to receive up to 100 of them at a time.
+The server gives new families testnet USDC. It buys that USDC with free test XLM on the test network's exchange, and it gives out at most 5,000 a day.
 
 To check the rules on the test network with free test money, run these scripts. The second one needs Node.js 22.18 or newer.
 
@@ -182,7 +181,7 @@ The server runs at https://pocket-server.limbotech116.workers.dev. It pays the n
 ```bash
 cd server
 npm install
-npm run setup     # It makes a sponsor with free test XLM and saves its key in server/.env.
+npm run setup     # It makes a sponsor, saves its key in server/.env and buys testnet USDC.
 npm run dev       # It starts the server at http://localhost:8787.
 npm run try       # It tries the running server on testnet. Use a second terminal.
 npm test          # It runs the quick tests, which do not use the network.
@@ -200,7 +199,6 @@ AGENTS.md               Short instructions for coding agents
 PRD.md                  The product requirements
 .devcontainer/          The setup for a GitHub Codespace
 contracts/
-  faucet/               Gives away demo dollars for testing
   hello/                A small contract that needs approval, used for testing
   passkey_account/      An account that one passkey controls, used by parents
   pocket_account/       A child's wallet, with limits, approved payees and freezing
@@ -211,6 +209,7 @@ server/
   src/network.ts        Sends transactions and pays their fees
   src/pocket.ts         Creates contracts and decides which calls are paid for
   src/demo.ts           Makes the demo family
+  src/treasury.ts       Buys testnet USDC and gives it to families
   src/app.ts            The addresses, limits and answers of the server
   src/worker.ts         Runs the server on Cloudflare
   scripts/              Setup, the build and a check on testnet

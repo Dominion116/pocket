@@ -10,6 +10,7 @@ import { xdr } from '@stellar/stellar-sdk';
 import { Busy, Network, Refused, type Attempt } from './network.ts';
 import { follows, type Notebooks, type Page } from './notebooks.ts';
 import { start } from './start.ts';
+import type { Tally } from './treasury.ts';
 
 type Env = { SPONSOR_SECRET: string; ORIGINS: string; DESK: Namespace<{ fetch(r: Request): Promise<Response> }>; TELLER: Namespace<Pick<Teller, 'attempt'>>; NOTEBOOK: Namespace<Pick<Notebook, 'read' | 'write'>> };
 type Problem = { kind: 'refused' | 'busy' | 'failed'; message: string; contract?: string; number?: number };
@@ -60,9 +61,15 @@ export class Desk extends DurableObject<Env> {
   private app?: ReturnType<typeof start>;
 
   async fetch(request: Request): Promise<Response> {
-    this.app ??= start(this.env, () => new TellerNetwork(this.env), this.notebooks());
+    this.app ??= start(this.env, () => new TellerNetwork(this.env), this.notebooks(), this.tally());
     // Cloudflare fills in this header itself, so a visitor cannot pretend to be somebody else.
     return this.app(request, request.headers.get('cf-connecting-ip') ?? '');
+  }
+
+  /** The total for the day is kept on disk, so it survives a restart. */
+  private tally(): Tally {
+    const { storage } = this.ctx;
+    return { read: () => storage.get('given'), write: (value) => storage.put('given', value) };
   }
 
   private notebooks(): Notebooks {

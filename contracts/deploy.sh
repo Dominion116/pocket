@@ -26,17 +26,11 @@ recorded() { sed -n "s/.*\"$1\": \"\(.*\)\".*/\1/p" "$record" 2>/dev/null || tru
 hello=$(recorded hello)
 [ -n "$hello" ] || hello=$(deploy hello)
 
-# The demo dollar is a test asset with no value. The faucet becomes its administrator, so anybody can ask for some and
-# the key that created the asset is not needed again.
-dollar=$(recorded dollar)
-faucet=$(recorded faucet)
-if [ -z "$dollar" ] || [ -z "$faucet" ]; then
-  issuer=pocket-issuer-$(date +%s)
-  stellar keys generate "$issuer" "${network[@]}" --fund
-  dollar=$(stellar contract asset deploy --asset "DEMOUSD:$(stellar keys address "$issuer")" --source "$payer" "${network[@]}")
-  faucet=$(deploy faucet -- --token "$dollar")
-  stellar contract invoke --id "$dollar" --source "$issuer" "${network[@]}" -- set_admin --new_admin "$faucet"
-fi
+# Pocket pays with Circle's USDC. This is its issuer on the test network, from Circle's list of USDC addresses.
+usdc_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+usdc=$(stellar contract id asset --asset "USDC:$usdc_issuer" "${network[@]}")
+# Families that were made before 26 December 2026 still use Pocket's own demo dollar.
+old_dollar=$(recorded oldDollar)
 
 # Each person and each family gets their own copy of these contracts, so only the code is uploaded here.
 passkey_account=$(upload passkey_account)
@@ -45,15 +39,16 @@ pocket_family=$(upload pocket_family)
 
 # Stellar archives anything that is not renewed. These are shared by everybody, so they are kept for as long as possible.
 keep() { stellar contract extend "$@" --ledgers-to-extend 3110000 --durability persistent --source "$payer" "${network[@]}"; }
-for id in "$hello" "$dollar" "$faucet"; do keep --id "$id"; done
+for id in "$hello" $old_dollar; do keep --id "$id"; done
 for hash in "$passkey_account" "$pocket_account" "$pocket_family"; do keep --wasm-hash "$hash"; done
 
 cat > "$record" <<JSON
 {
   "network": "testnet",
   "hello": "$hello",
-  "dollar": "$dollar",
-  "faucet": "$faucet",
+  "usdc": "$usdc",
+  "usdcIssuer": "$usdc_issuer",
+  "oldDollar": "$old_dollar",
   "passkeyAccountWasm": "$passkey_account",
   "pocketAccountWasm": "$pocket_account",
   "pocketFamilyWasm": "$pocket_family"

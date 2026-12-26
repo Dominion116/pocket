@@ -7,6 +7,8 @@ export type Session = {
   demo: boolean; family: string; parent: string;
   /** This opens the family's encrypted notebook. */
   key: string;
+  /** The contract of the family's currency. Older families do not have this, because they all use the demo dollar. */
+  currency?: string;
   /** The ledger that the family was made in, which is where its history starts. */
   from: number;
   /** The people who can sign on this device: "parent", or the address of a child's wallet. */

@@ -1,6 +1,6 @@
 /** Runs the same screens as the preview, but with a family on the Stellar test network. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { address, bytes, call, cents, DOLLAR, FAUCET, keyOf, latestLedger, number, readEvents, readFamily, seconds, text, type By, type Happened } from '../stellar/family';
+import { address, bytes, call, cents, currencyOf, keyOf, latestLedger, number, OLD_DOLLAR, readEvents, readFamily, seconds, text, USDC, type By, type Happened } from '../stellar/family';
 import { changeNote, newKey, readNote, type Note } from '../stellar/notebook';
 import { createPasskey, toText } from '../stellar/passkey';
 import { pretendPasskey } from '../stellar/pretend';
@@ -25,13 +25,16 @@ export const short = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 const why: Record<string, Record<number, string>> = {
   wallet: { 2: 'Your device did not confirm who you are. Please try again.', 4: 'This wallet is frozen, so money cannot be moved.', 5: 'Only a parent can approve this.', 6: 'This payee is new, so a parent needs to approve the payment.', 7: 'This goes over the daily limit, so a parent needs to approve it.', 8: 'The child and the parent have to use different passkeys.', 11: 'The list of payees is full.' },
   family: { 3: 'The list is full. Finish or remove something first.', 7: 'The allowance is not due yet.', 8: 'The family pot does not have enough money. Add some first.', 9: 'This job is no longer on the list.', 10: 'This job has not been marked as done.', 11: 'This job was already marked as done.', 13: 'This goal already has all the money it needs.', 14: 'This goal is still locked.', 17: 'You already have this badge.' },
-  dollar: { 10: 'The wallet does not have enough money.', 13: 'This address cannot receive demo dollars yet.' },
+  dollar: { 10: 'The wallet does not have enough money.', 13: 'This address cannot receive USDC yet.' },
 };
 export function explain(error: unknown): string {
   if (error instanceof Refused) return (error.by && why[error.by]?.[error.number!]) || (error.message === 'The network refused this call.' ? 'The network refused this. Check that the right person approved it, and try again.' : error.message);
   if (error instanceof DOMException) return error.name === 'NotAllowedError' ? 'The passkey was not confirmed, so nothing was sent.' : 'This device could not use the passkey.';
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
+
+/** The contract that this family pays with. */
+const currency = (s: Session) => s.currency ?? OLD_DOLLAR;
 
 type Chain = Awaited<ReturnType<typeof readFamily>>;
 type Log = { cursor?: string; events: Happened[] };
@@ -87,7 +90,7 @@ function shape(session: Session, note: Note, chain: Chain, log: Log, busy: strin
       const g = c.goals.find((x) => x.id === r.goal);
       return g && !goalOpen(g) ? [{ id: r.id, childId: r.child, kind: 'release', goalId: g.id, to: g.name, amount: g.saved, reason: 'The goal has not been met yet.' }] : [];
     }),
-    live: { busy, demo: session.demo, family: session.family, here: Object.keys(session.signers), waiting: note.children.filter((n) => { const s = session.signers[n.address]; const c = chain.children.find((x) => x.address === n.address); return s?.kind === 'passkey' && s.publicKey && c && toText(c.signer) !== s.publicKey; }).map((n) => n.address) },
+    live: { busy, demo: session.demo, usdc: currency(session) === USDC, family: session.family, here: Object.keys(session.signers), waiting: note.children.filter((n) => { const s = session.signers[n.address]; const c = chain.children.find((x) => x.address === n.address); return s?.kind === 'passkey' && s.publicKey && c && toText(c.signer) !== s.publicKey; }).map((n) => n.address) },
   };
 }
 
@@ -109,7 +112,7 @@ export default function Live({ session, fallback, broken, children }: { session:
     if (!note) throw new Error('This family could not be found. It may have been unused for more than 90 days.');
     const wallets = note.children.map((c) => c.address);
     const old = data.current?.log ?? savedLog(session);
-    const [chain, more] = await Promise.all([readFamily(session.family, wallets), readEvents(session.family, wallets, session.from, old.cursor)]);
+    const [chain, more] = await Promise.all([readFamily(session.family, wallets, currency(session)), readEvents(session.family, wallets, currency(session), session.from, old.cursor)]);
     if (mine !== turn.current) return; // A newer answer is already on its way.
     const seen = new Set(old.events.map((e) => e.id));
     const log = { cursor: more.cursor, events: [...old.events, ...more.events.filter((e) => !seen.has(e.id))].slice(-400) };
@@ -166,8 +169,9 @@ export default function Live({ session, fallback, broken, children }: { session:
   async function perform(a: Action): Promise<string> {
     switch (a.type) {
       case 'fund':
-        await call(FAUCET, 'give', [address(session.family), cents(a.amount)]);
-        return `${money(a.amount)} of demo money was added.`;
+        if (currency(session) !== USDC) throw new Error('This family was made with Pocket’s old demo dollars, which are no longer given out. Create a new family to use USDC.');
+        await ask('/usdc', { family: session.family, amount: a.amount });
+        return `${money(a.amount)} of testnet USDC was added.`;
       case 'face':
         await write((n) => ({ ...n, children: n.children.map((c) => (c.address === a.childId ? { ...c, face: a.face } : c)) }));
         return `${kid(a.childId).name} has a new character.`;
@@ -218,7 +222,7 @@ export default function Live({ session, fallback, broken, children }: { session:
           await write((n) => ({ ...n, requests: [{ id: nextRequest(n), child: c.id, kind: 'pay' as const, to: a.to, address: to, amount: a.amount, reason: known ? 'This is over the daily limit.' : 'This payee is new.' }, ...n.requests].slice(0, 30) }));
           return 'The request was sent to your parent.';
         }
-        await call(DOLLAR, 'transfer', [address(c.id), address(to), cents(a.amount)], childBy(c.id));
+        await call(currency(session), 'transfer', [address(c.id), address(to), cents(a.amount)], childBy(c.id));
         return `You paid ${a.to} ${money(a.amount)}.`;
       }
       case 'answer': {
@@ -242,7 +246,7 @@ export default function Live({ session, fallback, broken, children }: { session:
         }
         if (c.frozen) throw new Error(`${c.name}’s wallet is frozen. Unfreeze it before you approve this.`);
         if (r.amount > c.balance) throw new Error(`${c.name} only has ${money(c.balance)}, so this cannot be paid.`);
-        await call(DOLLAR, 'transfer', [address(c.id), address(r.address!), cents(r.amount)], parentBy('Parent'));
+        await call(currency(session), 'transfer', [address(c.id), address(r.address!), cents(r.amount)], parentBy('Parent'));
         // The money has moved, so the request goes away before anything else can fail.
         await write((n) => ({ ...without(n), names: { ...n.names, [r.address!]: n.names[r.address!] ?? r.to } }));
         if (a.remember) await onWallet(c.id, 'allow', [address(r.address!)]);
@@ -318,12 +322,12 @@ export async function openDemo(friend: string) {
     requests: [{ id: 1, child: amara.address, kind: 'pay', to: 'Kofi', address: friend, amount: 400, reason: 'This payee is new.' }],
   }), empty(demo.parent.name));
   const signers = Object.fromEntries([['parent', demo.parent.secret] as const, ...demo.children.map((c) => [c.address, c.secret] as const)].map(([who, secret]): [string, Signer] => [who, { kind: 'pretend', secret }]));
-  keepSession({ demo: true, family: demo.family, parent: demo.parent.address, key, from, signers });
+  keepSession({ demo: true, currency: await currencyOf(demo.family), family: demo.family, parent: demo.parent.address, key, from, signers });
 }
 
 /** The steps that make a real family. Each step begins with a tap, because browsers ask for one before a passkey. */
 export function newFamily(d: Draft) {
-  const made: { from?: number; parentId?: string; parentKey?: string; family?: string; parent?: string; childId?: string; childKey?: string; wallet?: string; added?: boolean; noted?: boolean } = {};
+  const made: { from?: number; parentId?: string; parentKey?: string; family?: string; parent?: string; childId?: string; childKey?: string; wallet?: string; added?: boolean; funded?: boolean } = {};
   const key = newKey();
   const parentBy = (): By => ({ signer: { kind: 'passkey', id: made.parentId! }, as: 'account' });
   return [
@@ -337,11 +341,11 @@ export function newFamily(d: Draft) {
       made.wallet = (await ask<{ wallet: string }>('/wallets', { childKey: made.childKey, parentKey: made.parentKey, family: made.family, dailyLimit: d.limit })).wallet;
     } },
     { title: `Add ${d.name} to the family`, text: 'Your passkey approves this.', run: async () => { await call(made.family!, 'add_child', [address(made.wallet!)], parentBy()); } },
-    { title: 'Approve the allowance', text: `${money(d.allowance)} will arrive every ${days[d.day]}. We also put $50 of demo money in the family pot.`, run: async () => {
+    { title: 'Approve the allowance', text: `${money(d.allowance)} will arrive every ${days[d.day]}. We also put 50 testnet USDC in the family pot.`, run: async () => {
       if (!made.added) { await call(made.family!, 'set_allowance', [address(made.wallet!), cents(d.allowance), seconds(WEEK), seconds(firstPayment(d.day, false))], parentBy()); made.added = true; }
-      await call(FAUCET, 'give', [address(made.family!), cents(5_000)]);
+      if (!made.funded) { await ask('/usdc', { family: made.family, amount: 5_000 }); made.funded = true; }
       await changeNote(key, (n) => ({ ...n, children: [{ address: made.wallet!, name: d.name, age: d.age, face: d.face }] }), { ...empty(d.parent), parentFace: d.parentFace });
-      keepSession({ demo: false, family: made.family!, parent: made.parent!, key, from: made.from!, signers: { parent: { kind: 'passkey', id: made.parentId! }, [made.wallet!]: { kind: 'passkey', id: made.childId!, publicKey: made.childKey } } });
+      keepSession({ demo: false, currency: await currencyOf(made.family!), family: made.family!, parent: made.parent!, key, from: made.from!, signers: { parent: { kind: 'passkey', id: made.parentId! }, [made.wallet!]: { kind: 'passkey', id: made.childId!, publicKey: made.childKey } } });
     } },
   ];
 }
@@ -360,7 +364,7 @@ export function newChild(session: Session, d: Omit<Draft, 'parent' | 'parentFace
     } },
     { title: `Add ${d.name} to the family`, text: session.demo ? 'The parent’s key approves this.' : 'Your passkey approves this.', run: async () => {
       const wallet = made.wallet!;
-      if (!(await readFamily(session.family, [])).members.includes(wallet)) await call(session.family, 'add_child', [address(wallet)], parent);
+      if (!(await readFamily(session.family, [], currency(session))).members.includes(wallet)) await call(session.family, 'add_child', [address(wallet)], parent);
       await changeNote(session.key, (n) => (n.children.some((c) => c.address === wallet) ? n : { ...n, children: [...n.children, { address: wallet, name: d.name, age: d.age, face: d.face }] }));
       addSigner(session.family, wallet, made.signer!);
     } },
@@ -382,6 +386,6 @@ export async function readInvite(code: string) {
     const p = await createPasskey(child.name);
     const publicKey = toText(p.publicKey);
     await changeNote(i.k, (n) => ({ ...n, requests: [{ id: nextRequest(n), child: i.c, kind: 'phone' as const, key: publicKey }, ...n.requests.filter((r) => !(r.kind === 'phone' && r.child === i.c))].slice(0, 30) }));
-    keepSession({ demo: false, family: i.f, parent: i.p, key: i.k, from: i.l, signers: { [i.c]: { kind: 'passkey', id: p.id, publicKey } } });
+    keepSession({ demo: false, currency: await currencyOf(i.f), family: i.f, parent: i.p, key: i.k, from: i.l, signers: { [i.c]: { kind: 'passkey', id: p.id, publicKey } } });
   } };
 }

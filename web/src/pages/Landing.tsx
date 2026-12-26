@@ -140,7 +140,7 @@ function Details() {
 const facts: [IconName | 'usdc', string, string][] = [
   ['lock', 'The rules live in the wallet.', 'Your limits are written into the wallet itself. A payment that breaks them is refused, even if somebody changes the app.'],
   ['send', 'Children never pay a fee.', 'Pocket covers the small network fee on every payment. Fifty cents stays fifty cents.'],
-  ['usdc', 'The money is digital dollars.', 'Pocket is made for USDC, a digital currency designed to stay worth one US dollar. For now, it uses demo dollars that have no value.'],
+  ['usdc', 'The money is digital dollars.', 'Pocket uses USDC, a digital currency from Circle that is designed to stay worth one US dollar. For now, it is the test network’s USDC, which has no real value.'],
   ['home', 'There is no card to order.', 'Pocket works in a browser, so a family can start without a bank card or a delivery address.'],
   ['flag', 'Savings need a reason to be opened.', 'Money in a goal stays there until the target is reached. You can approve an early release if plans change.'],
   ['list', 'Every change leaves a record.', 'Payments, chores and approvals all appear in the activity list. You and your child see the same history.'],
@@ -172,7 +172,7 @@ function Closing() {
   return (
     <section className="closing" ref={scene}><div className="container split">
       <Garden />
-      <div className="split__copy" style={{ order: -1 }}><Words>Start with a little pocket money.</Words><p className="lede">You can open a sample family on the Stellar test network in about half a minute. You do not need an account, and the money has no value.</p><ArrowLink href="/app/#/demo">Open a demo family</ArrowLink></div>
+      <div className="split__copy" style={{ order: -1 }}><Words>Start with a little pocket money.</Words><p className="lede">You can open a sample family on the Stellar test network in about half a minute. You do not need an account, and the testnet USDC in it has no real value.</p><ArrowLink href="/app/#/demo">Open a demo family</ArrowLink></div>
     </div></section>
   );
 }
@@ -227,7 +227,7 @@ export function Landing() {
         <section className="section" id="questions" style={{ paddingBlockStart: 0 }}><div className="container details">
           <div className="details__head"><h2 className="display-md">Parents often ask these questions.</h2></div>
           <div className="faqs__list">
-            <Faq q="Can I use Pocket with real money today?">Not yet. Pocket is being built on the Stellar test network, where every balance is test money with no value.</Faq>
+            <Faq q="Can I use Pocket with real money today?">Not yet. Pocket is being built on the Stellar test network, where the USDC has no real value.</Faq>
             <Faq q="What age is Pocket for?">Pocket is designed for children between 8 and 16 who have a parent to set the wallet up with them.</Faq>
             <Faq q="What happens if my child loses their phone?">Your own key still controls the wallet. You can freeze it first and then move the money.</Faq>
             <Faq q="Do I need to understand crypto?">No. You will see dollar amounts and plain descriptions, and Pocket handles the network in the background.</Faq>

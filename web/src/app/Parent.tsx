@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon, Range, Switch } from '../components/ui';
 import { days, leftToday, money, parseMoney, spentToday, thisWeek, useFamily, type Child } from './state';
-import { FacePicker, faceFor, freeFace, Payee, PocketCoin } from '../components/faces';
+import { FacePicker, faceFor, freeFace, Payee, MoneyMark } from '../components/faces';
 import { isAddress } from '../stellar/address';
 import { useSaved } from './session';
 import { AddressField, Avatar, Card, Empty, EntryRow, focusBad, go, Screen, Sheet, Text } from './shared';
@@ -45,7 +45,7 @@ function Home() {
   const waiting = s.requests.length + s.chores.filter((c) => c.status === 'waiting').length;
   return (
     <Screen title={`Hello, ${s.parent}.`} lede={waiting ? `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your answer.` : 'Nothing needs your answer right now.'}>
-      <div className="hero-card"><div><p>The family pot holds</p><p className="big tnum with-coin"><PocketCoin />{money(s.vault)}</p><p>Allowances and rewards are paid from this money.</p></div><Button small tone="quiet" onClick={() => send({ type: 'fund', amount: 2000 })}>Add $20 of test money</Button></div>
+      <div className="hero-card"><div><p>The family pot holds</p><p className="big tnum with-coin"><MoneyMark usdc={s.live?.usdc} />{money(s.vault)}</p><p>Allowances and rewards are paid from this money.</p></div><Button small tone="quiet" onClick={() => send({ type: 'fund', amount: 2000 })}>{s.live?.usdc ? 'Add 20 testnet USDC' : 'Add $20 of test money'}</Button></div>
       {waiting > 0 && <ButtonLink href="#/parent/requests" className="wide">See what needs an answer</ButtonLink>}
       <Card title="Your children" action={s.children.length < MOST_CHILDREN && <a className="textlink" href="#/parent/add">Add a child</a>}><ul className="list">{s.children.map((c) => (
         <li key={c.id}><a className="row row--link" href={`#/parent/child/${c.id}`}><Avatar name={c.name} face={c.face} /><div><b>{c.name}</b><small>{money(leftToday(c))} is left to spend today.</small></div>{c.frozen && <Badge tone="blue">Frozen</Badge>}<span className="amount">{money(c.balance)}</span><Icon name="arrow" size={16} /></a></li>))}</ul></Card>
@@ -86,7 +86,7 @@ function ChildDetail({ c }: { c: Child }) {
   };
   return (
     <Screen title={c.name} lede={`${c.name} is ${c.age} years old.`} back={['#/parent', 'Back to your family']}>
-      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'This wallet is frozen at' : 'The wallet holds'}</p><p className="big tnum with-coin"><PocketCoin />{money(c.balance)}</p><p>{money(spentToday(c))} was spent today.</p></div></div>
+      <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'This wallet is frozen at' : 'The wallet holds'}</p><p className="big tnum with-coin"><MoneyMark usdc={s.live?.usdc} />{money(c.balance)}</p><p>{money(spentToday(c))} was spent today.</p></div></div>
       <Card title={`${c.name}’s character`}><FacePicker label="It appears wherever this child does." value={c.face ?? faceFor(c.name)} onChange={(face) => send({ type: 'face', childId: c.id, face })} /></Card>
       <Card title="Freeze the wallet"><Switch checked={c.frozen} onChange={(v) => send({ type: 'edit', childId: c.id, patch: { frozen: v }, text: v ? `${c.name}’s wallet is frozen.` : `${c.name}’s wallet is working again.` })}>Stop all payments</Switch><p className="small subtle">Nothing can leave a frozen wallet. You can unfreeze it whenever you like.</p></Card>
       <Card title="Daily limit"><p className="big tnum">${limit}</p><Range label="Daily limit" min={1} max={50} value={limit} onChange={setLimit} text={`${limit} dollars a day`} /><p className="small subtle">{c.name} has to ask you before spending more than this in a day.</p>

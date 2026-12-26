@@ -2,10 +2,14 @@
 import { randomBytes } from 'node:crypto';
 import { StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { pretendPasskey, type PretendKey } from '../../web/src/stellar/pretend.ts';
-import { address, answers, cents, contracts, text, u32, u64, type Pocket } from './pocket.ts';
+import { address, answers, cents, text, u32, u64, type Pocket } from './pocket.ts';
 import type { Sign } from './network.ts';
 
 const WEEK = 7 * 86_400;
+// What the family starts with, in cents.
+const POT = 8_000;
+const AMARA = 4_100;
+const TOBI = 550;
 const symbol: ['symbol', null] = ['symbol', null];
 
 /** Signs for the parent's own address, which is a plain passkey account. */
@@ -20,26 +24,25 @@ const asAccount = (key: PretendKey): Sign => async (payload) => {
 const asWallet = (who: 'Child' | 'Parent', key: PretendKey): Sign => async (payload) => xdr.ScVal.scvVec([nativeToScVal(who, { type: 'symbol' }), await asAccount(key)(payload)]);
 
 export async function createDemo(pocket: Pocket) {
-  const { network } = pocket;
+  const { network, treasury } = pocket;
+  await treasury.reserve(POT + AMARA + TOBI);
   const [ngozi, amara, tobi] = await Promise.all([pretendPasskey(), pretendPasskey(), pretendPasskey()]);
   // A shop only has to receive money here, so any address will do.
   const [shop, canteen] = [randomBytes(32), randomBytes(32)].map((b) => StrKey.encodeContract(b));
 
   // Each step waits for the one before it, and the calls inside a step do not depend on each other.
   const { parent, family } = await pocket.createFamily(ngozi.publicKey);
-  const give = (to: string, amount: number) => network.call(contracts.faucet, 'give', [address(to), cents(amount)]);
   const [{ wallet: amaraWallet }, { wallet: tobiWallet }] = await Promise.all([
     pocket.createWallet(amara.publicKey, ngozi.publicKey, family, 500),
     pocket.createWallet(tobi.publicKey, ngozi.publicKey, family, 300),
-    give(parent, 10_000),
+    treasury.pay(family, POT),
   ]);
 
   const byParent = (name: string, args: xdr.ScVal[]) => network.call(family, name, args, asAccount(ngozi));
   const [a, t] = [address(amaraWallet), address(tobiWallet)];
   await Promise.all([
-    give(amaraWallet, 4_100),
-    give(tobiWallet, 550),
-    byParent('fund', [address(parent), cents(8_000)]),
+    treasury.pay(amaraWallet, AMARA),
+    treasury.pay(tobiWallet, TOBI),
     byParent('add_child', [a]),
     byParent('add_child', [t]),
     byParent('set_bonus', [u32(0), cents(100)]),

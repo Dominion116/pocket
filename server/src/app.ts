@@ -6,7 +6,7 @@ import type { Notebooks } from './notebooks.ts';
 import type { Pocket } from './pocket.ts';
 import { check, type Shape } from './validate.ts';
 
-const LOW = 100; // The sponsor should be topped up when it has less XLM than this.
+const LOW = 100; // The sponsor should be topped up when it has less XLM or USDC than this.
 export const LARGEST = 64 * 1024; // Every real request is much smaller than this number of bytes.
 const MINUTE = 60_000;
 
@@ -17,6 +17,7 @@ type Route = { body?: Record<string, Shape>; most: number; per: number; run: (bo
 /** A passkey's public key is 65 bytes and starts with the number 4. In base64url, that is 87 characters. */
 const publicKey: Shape = { type: 'string', pattern: /^B[A-P][A-Za-z0-9_-]{85}$/ };
 const base64: Shape = { type: 'string', max: 16_384, pattern: /^[A-Za-z0-9+/]{2,}={0,2}$/ };
+const contract: Shape = { type: 'string', pattern: /^C[A-Z2-7]{55}$/ };
 const notebook: Shape = { type: 'string', pattern: /^[0-9a-f]{64}$/ };
 const key = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
 
@@ -30,13 +31,14 @@ export function buildApp(pocket: Pocket, notebooks: Notebooks, { origins }: { or
     'GET /health': {
       most: 60, per: MINUTE,
       run: async () => {
-        const xlm = await pocket.network.balance();
-        return { ok: xlm > 1, sponsor: pocket.network.sponsor.publicKey(), xlm: Math.floor(xlm), low: xlm < LOW };
+        const [xlm, cents] = await Promise.all([pocket.network.balance(), pocket.treasury.balance()]);
+        const usdc = Math.floor(cents / 100);
+        return { ok: xlm > 1, sponsor: pocket.network.sponsor.publicKey(), xlm: Math.floor(xlm), usdc, low: xlm < LOW || usdc < LOW };
       },
     },
     'POST /families': { body: { parentKey: publicKey }, most: 10, per: 10 * MINUTE, run: (b) => pocket.createFamily(key(b.parentKey)) },
     'POST /wallets': {
-      body: { childKey: publicKey, parentKey: publicKey, family: { type: 'string', pattern: /^C[A-Z2-7]{55}$/ }, dailyLimit: { type: 'integer', max: 10_000_000 } },
+      body: { childKey: publicKey, parentKey: publicKey, family: contract, dailyLimit: { type: 'integer', max: 10_000_000 } },
       most: 20, per: 10 * MINUTE,
       run: async (b) => {
         if (b.childKey === b.parentKey) throw new Refused('The child and the parent have to use different passkeys.');
@@ -49,6 +51,16 @@ export function buildApp(pocket: Pocket, notebooks: Notebooks, { origins }: { or
       run: async (b) => {
         const { hash, value } = await pocket.relay(b.func, b.auth);
         return { hash, value: plain(value) };
+      },
+    },
+    'POST /usdc': {
+      body: { family: contract, amount: { type: 'integer', max: 5_000 } }, most: 5, per: 10 * MINUTE,
+      run: async (b) => {
+        if (!b.amount) throw new Refused('The amount has to be more than zero.');
+        // Only a family can receive money, so this address cannot be used to empty the treasury into other accounts.
+        if (!StrKey.isValidContract(b.family) || (await pocket.kindOf(b.family)) !== 'family') throw new Refused('This address is not a Pocket family.');
+        await pocket.treasury.reserve(b.amount);
+        return { hash: (await pocket.treasury.pay(b.family, b.amount)).hash };
       },
     },
     'POST /demo': { most: 5, per: 10 * MINUTE, run: () => createDemo(pocket) },
