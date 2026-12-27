@@ -120,7 +120,13 @@ export function Footer() {
         </div>
         {[...groups, { name: 'About Pocket', items: singles }].map((g) => (
           <div key={g.name}><h2>{g.name}</h2><ul>{g.items.map((i) => <li key={i.name}><a href={i.href}>{i.name}</a></li>)}
-            {g.name === 'About Pocket' && <li><a href="https://github.com/Dominion116/pocket" rel="noreferrer"><Brand name="github" size={16} />GitHub</a></li>}{g.name === 'About Pocket' && <><li><a href="https://stellar.org" rel="noreferrer"><Brand name="stellar" size={16} />Stellar</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of service</a></li></>}</ul></div>
+            {g.name === 'About Pocket' && <>
+              <li><a href="https://github.com/Dominion116/pocket" rel="noreferrer"><Brand name="github" size={16} />GitHub</a></li>
+              <li><a href="https://x.com/pocketxlm" rel="noreferrer"><Brand name="x" size={16} />Pocket on X</a></li>
+              <li><a href="https://stellar.org" rel="noreferrer"><Brand name="stellar" size={16} />Stellar</a></li>
+              <li><a href="/privacy/">Privacy policy</a></li>
+              <li><a href="/terms/">Terms of service</a></li>
+            </>}</ul></div>
         ))}
       </div>
     </footer>

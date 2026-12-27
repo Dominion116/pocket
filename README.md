@@ -12,7 +12,7 @@ A wallet for children that a parent helps to control.
 ![Vite](https://img.shields.io/badge/Vite-8-0070e0?style=flat-square&logo=vite&logoColor=white)
 ![Network](https://img.shields.io/badge/Stellar-testnet-8a5a00?style=flat-square&logo=stellar&logoColor=white)
 
-[Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [Demo video](https://youtu.be/VHbZv_M52JQ) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [Design system](https://pocket-c9a.pages.dev/design-system/)
+[Live site](https://pocket-c9a.pages.dev) • [Demo family on Stellar](https://pocket-c9a.pages.dev/app/#/demo) • [Demo video](https://youtu.be/VHbZv_M52JQ) • [App](https://pocket-c9a.pages.dev/app/) • [Passkey test](https://pocket-c9a.pages.dev/passkey/) • [Docs](https://pocket-c9a.pages.dev/docs/) • [X](https://x.com/pocketxlm) • [Design system](https://pocket-c9a.pages.dev/design-system/)
 
 <img src="web/public/og.png" alt="Pip the pocket beside the words: Give your child their first wallet." width="720" />
 
