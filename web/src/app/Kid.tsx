@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon } from '../components/ui';
-import { days, goalOpen, judge, leftToday, levelOf, money, nextLevel, parseMoney, streakOf, useFamily, type Child, type Goal } from './state';
+import { days, goalOpen, judge, leftToday, levelOf, money, nextLevel, parseMoney, streakOf, unitOf, useFamily, type Child, type Goal } from './state';
 import { lessons } from './lessons';
 import { Payee, MoneyMark, SavingsJar } from '../components/faces';
 import { isAddress } from '../stellar/address';
@@ -48,7 +48,7 @@ function Pay({ c }: P) {
         {c.payees.length > 0 && <fieldset><legend>People and shops you can pay</legend><div className="chips">{c.payees.map((p) => <button type="button" className="chip" key={p.id} aria-pressed={to === p.name} onClick={() => { setTo(p.name); setBad({ ...bad, to: undefined }); }}><Payee name={p.name} size={26} />{p.name}</button>)}</div></fieldset>}
         <Text label="Who do you want to pay?" value={to} error={bad.to} maxLength={30} onChange={(e) => { setTo(e.target.value); setBad({ ...bad, to: undefined }); }} />
         {isNew && <AddressField value={address} error={bad.address} onChange={(v) => { setAddress(v); setBad({ ...bad, address: undefined }); }} />}
-        <Text label="Amount in dollars" inputMode="decimal" value={amount} error={bad.amount} onChange={(e) => { setAmount(e.target.value); setBad({ ...bad, amount: undefined }); }} />
+        <Text label={`Amount in ${unitOf(s)}`} inputMode="decimal" value={amount} error={bad.amount} onChange={(e) => { setAmount(e.target.value); setBad({ ...bad, amount: undefined }); }} />
         <p className="small subtle" role="status">{verdict?.text ?? 'We will tell you whether the payment needs a parent.'}</p>
         <Button type="submit">{cents ? `Pay ${money(cents)}` : 'Pay'}</Button></form></Card>
       {mine.length > 0 && <Card title="Waiting for your parent"><ul className="list">{mine.map((r) => <li className="row" key={r.id}><Payee name={r.to} /><div><b>{r.to}</b><small>{r.reason}</small></div><Badge tone="sun">Waiting</Badge><span className="amount">{money(r.amount)}</span></li>)}</ul></Card>}
@@ -72,7 +72,7 @@ function GoalCard({ c, g }: { c: Child; g: Goal }) {
   );
 }
 function Goals({ c }: P) {
-  const [, send] = useFamily();
+  const [s, send] = useFamily();
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [bad, setBad] = useState<{ name?: string; target?: string }>({});
@@ -87,7 +87,7 @@ function Goals({ c }: P) {
   return (
     <Screen title="Goals" lede="Money in a goal stays locked until you reach it.">
       {c.goals.length ? <div className="cards">{c.goals.map((g) => <GoalCard c={c} g={g} key={g.id} />)}</div> : <Card><Empty who="fern" title="You have not made a goal yet.">Think of something you would like to save for.</Empty></Card>}
-      <Card title="Make a new goal"><form className="form" onSubmit={add} noValidate><div className="pair"><Text label="What are you saving for?" value={name} error={bad.name} maxLength={30} onChange={(e) => { setName(e.target.value); setBad({ ...bad, name: undefined }); }} /><Text label="How many dollars do you need?" inputMode="decimal" value={target} error={bad.target} onChange={(e) => { setTarget(e.target.value); setBad({ ...bad, target: undefined }); }} /></div><Button type="submit">Create the goal</Button></form></Card>
+      <Card title="Make a new goal"><form className="form" onSubmit={add} noValidate><div className="pair"><Text label="What are you saving for?" value={name} error={bad.name} maxLength={30} onChange={(e) => { setName(e.target.value); setBad({ ...bad, name: undefined }); }} /><Text label={s.live?.usdc ? 'How much USDC do you need?' : 'How many dollars do you need?'} inputMode="decimal" value={target} error={bad.target} onChange={(e) => { setTarget(e.target.value); setBad({ ...bad, target: undefined }); }} /></div><Button type="submit">Create the goal</Button></form></Card>
     </Screen>
   );
 }

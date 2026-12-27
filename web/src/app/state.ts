@@ -210,5 +210,7 @@ export function useFamilyStore() {
 }
 /** Tells whether the action worked, so that a form keeps its text when something goes wrong. */
 export type Send = (a: Action) => Promise<boolean>;
+/** What a person types into a money field. The preview and older families do not use USDC. */
+export const unitOf = (s: Family) => (s.live?.usdc ? 'USDC' : 'dollars');
 export const FamilyContext = createContext<[Family, Send] | null>(null);
 export const useFamily = () => useContext(FamilyContext)!;
