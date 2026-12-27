@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Badge, Button, ButtonLink, Glyph, Icon, Range, Switch } from '../components/ui';
-import { days, leftToday, money, parseMoney, spentToday, thisWeek, useFamily, type Child } from './state';
+import { days, leftToday, money, parseMoney, spentToday, thisWeek, unitOf, useFamily, type Child } from './state';
 import { FacePicker, faceFor, freeFace, Payee, MoneyMark } from '../components/faces';
 import { isAddress } from '../stellar/address';
 import { useSaved } from './session';
@@ -32,9 +32,9 @@ function AddChild() {
           <Text label="Your child’s name" note={s.live ? 'A nickname is fine. It is never written on Stellar.' : undefined} value={f.name} error={bad.name} maxLength={24} onChange={(e) => { put({ name: e.target.value }); setBad({ ...bad, name: undefined }); }} />
           <FacePicker label="Choose a character" value={f.face} onChange={(face) => put({ face })} />
           <div className="field"><label>Age</label><p className="title-lg">{f.age} years old</p><Range label="Age" min={8} max={16} value={f.age} onChange={(age) => put({ age })} text={`${f.age} years old`} /></div>
-          <Text label="Weekly allowance in dollars" inputMode="decimal" value={f.allowance} error={bad.allowance} onChange={(e) => { put({ allowance: e.target.value }); setBad({ ...bad, allowance: undefined }); }} />
+          <Text label={`Weekly allowance in ${unitOf(s)}`} inputMode="decimal" value={f.allowance} error={bad.allowance} onChange={(e) => { put({ allowance: e.target.value }); setBad({ ...bad, allowance: undefined }); }} />
           <fieldset><legend>It arrives on</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === f.day} onClick={() => put({ day: i })}>{d}</button>)}</div></fieldset>
-          <div className="field"><label>Daily limit</label><p className="title-lg tnum">${f.limit}</p><Range label="Daily limit" min={1} max={50} value={f.limit} onChange={(limit) => put({ limit })} text={`${f.limit} dollars`} /></div>
+          <div className="field"><label>Daily limit</label><p className="title-lg tnum">${f.limit}</p><Range label="Daily limit" min={1} max={50} value={f.limit} onChange={(limit) => put({ limit })} text={`${f.limit} ${unitOf(s)}`} /></div>
           <Button type="submit">{s.live ? 'Continue' : 'Add this child'}</Button></form>)}</Card>
     </Screen>
   );
@@ -89,7 +89,7 @@ function ChildDetail({ c }: { c: Child }) {
       <div className="hero-card" data-frozen={c.frozen}><div><p>{c.frozen ? 'This wallet is frozen at' : 'The wallet holds'}</p><p className="big tnum with-coin"><MoneyMark usdc={s.live?.usdc} />{money(c.balance)}</p><p>{money(spentToday(c))} was spent today.</p></div></div>
       <Card title={`${c.name}’s character`}><FacePicker label="It appears wherever this child does." value={c.face ?? faceFor(c.name)} onChange={(face) => send({ type: 'face', childId: c.id, face })} /></Card>
       <Card title="Freeze the wallet"><Switch checked={c.frozen} onChange={(v) => send({ type: 'edit', childId: c.id, patch: { frozen: v }, text: v ? `${c.name}’s wallet is frozen.` : `${c.name}’s wallet is working again.` })}>Stop all payments</Switch><p className="small subtle">Nothing can leave a frozen wallet. You can unfreeze it whenever you like.</p></Card>
-      <Card title="Daily limit"><p className="big tnum">${limit}</p><Range label="Daily limit" min={1} max={50} value={limit} onChange={setLimit} text={`${limit} dollars a day`} /><p className="small subtle">{c.name} has to ask you before spending more than this in a day.</p>
+      <Card title="Daily limit"><p className="big tnum">${limit}</p><Range label="Daily limit" min={1} max={50} value={limit} onChange={setLimit} text={`${limit} ${unitOf(s)} a day`} /><p className="small subtle">{c.name} has to ask you before spending more than this in a day.</p>
         <Button small disabled={limit * 100 === c.limit} onClick={() => send({ type: 'edit', childId: c.id, patch: { limit: limit * 100 }, text: `The daily limit is now $${limit}.` })}>Save the limit</Button>{limit * 100 === c.limit && <p className="small subtle">Move the slider to change the limit.</p>}</Card>
       <Card title="Allowance" action={<a className="textlink" href={`#/parent/allowance/${c.id}`}>Change the allowance</a>}><p>{c.allowance ? `${money(c.allowance)} arrives every ${days[c.day]}.` : 'There is no allowance yet.'}</p></Card>
       <Card title="Approved payees">
@@ -118,7 +118,7 @@ function Allowance({ c }: { c: Child }) {
   return (
     <Screen title={`${c.name}’s allowance`} lede="Choose how much arrives and on which day." back={[`#/parent/child/${c.id}`, `Back to ${c.name}`]}>
       <Card><form className="form" onSubmit={save} noValidate>
-        <Text label="Amount each week, in dollars" inputMode="decimal" value={amount} error={bad} onChange={(e) => { setAmount(e.target.value); setBad(''); }} />
+        <Text label={`Amount each week, in ${unitOf(s)}`} inputMode="decimal" value={amount} error={bad} onChange={(e) => { setAmount(e.target.value); setBad(''); }} />
         <fieldset><legend>Day of the week</legend><div className="chips">{days.map((d, i) => <button type="button" className="chip" key={d} aria-pressed={i === day} onClick={() => setDay(i)}>{d}</button>)}</div></fieldset>
         <Button type="submit">Save the allowance</Button></form></Card>
       <Card title="This week"><p>{paid ? `This week’s allowance has been paid.${due ? ` The next one arrives on ${due}.` : ''}` : early ? `The first payment of ${money(c.allowance)} arrives on ${due}.` : `The payment of ${money(c.allowance)} has not been sent yet.`}</p><Button small tone="quiet" disabled={paid || early} onClick={() => send({ type: 'allowance', childId: c.id })}>Pay this week’s allowance</Button><p className="small subtle tnum">The family pot holds {money(s.vault)}.</p></Card>
@@ -144,7 +144,7 @@ function Chores() {
     <Screen title="Chores" lede="Post a job, and pay for it when it is done.">
       <Card title="Post a new job"><form className="form" onSubmit={post} noValidate>
         <fieldset><legend>Who is it for?</legend><div className="chips">{s.children.map((c) => <button type="button" className="chip" key={c.id} aria-pressed={who === c.id} onClick={() => setWho(c.id)}>{c.name}</button>)}</div></fieldset>
-        <div className="pair"><Text label="What is the job?" value={name} error={bad.name} maxLength={40} onChange={(e) => { setName(e.target.value); setBad({ ...bad, name: undefined }); }} /><Text label="Reward in dollars" inputMode="decimal" value={pay} error={bad.pay} onChange={(e) => { setPay(e.target.value); setBad({ ...bad, pay: undefined }); }} /></div>
+        <div className="pair"><Text label="What is the job?" value={name} error={bad.name} maxLength={40} onChange={(e) => { setName(e.target.value); setBad({ ...bad, name: undefined }); }} /><Text label={`Reward in ${unitOf(s)}`} inputMode="decimal" value={pay} error={bad.pay} onChange={(e) => { setPay(e.target.value); setBad({ ...bad, pay: undefined }); }} /></div>
         <Button type="submit">Post the job</Button></form></Card>
       <Card title="All jobs">{s.chores.length ? <ul className="list">{s.chores.map((j) => { const c = s.children.find((x) => x.id === j.childId)!; return (
         <li className="row row--wrap" key={j.id}><Glyph icon={j.status === 'paid' ? 'check' : 'list'} tone={j.status === 'paid' ? 'leaf' : 'ink'} /><div><b>{j.name}</b><small>{c.name} earns {money(j.reward)}.</small></div>
