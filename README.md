@@ -56,6 +56,11 @@ You do not need a passkey, a wallet or any money for this.
 5. Select Amara's name to change person, and choose **Ngozi**. Open **Requests** to approve the payment and the job.
 6. Open **Activity** and select a date to see that transaction on a public explorer.
 
+> [!NOTE]
+> The server is on Cloudflare's free plan, but it does not need time to wake up. In our test, the first request after a quiet period took about a third of a second longer than the next ones. A new demo family takes about half a minute every time, because it is created with real transactions on Stellar.
+>
+> The free plan has daily limits, and Pocket gives out at most 5,000 testnet USDC a day, which is enough for about 39 demo families. Both limits start again at midnight UTC. If you see a message about a limit, please try again after that, or use the [preview in your browser](https://pocket-c9a.pages.dev/app/), which does not need the server.
+
 To use passkeys, [create your own family](https://pocket-c9a.pages.dev/app/#/start) on a phone or a computer with a fingerprint reader, face recognition or a screen lock.
 
 ## Why Stellar
